@@ -1,0 +1,164 @@
+# ShareBite
+### Food Sharing & Data Structure Management System
+**Share More, Waste Less.**
+
+ShareBite adalah platform web berbagi makanan berlebih yang menghubungkan donatur (restoran, toko roti, katering, masyarakat), penerima, dan relawan di Kota Surabaya. Proyek ini mendukung **SDG 2 (Tanpa Kelaparan)** dan **SDG 12 (Konsumsi dan Produksi yang Bertanggung Jawab)**.
+
+Fokus pengguna adalah alur berbagi makanan dari posting hingga penerima mengonfirmasi. Enam struktur data terintegrasi di balik alur tersebut dan dapat dipelajari di **Data Structure Lab** melalui menu profil. Log eksekusi tetap disimpan dan hanya dipantau melalui area admin.
+
+---
+
+## 1. Menjalankan dengan XAMPP
+
+1. Salin folder `ShareBite` ke `C:\xampp\htdocs\`.
+2. Buka XAMPP Control Panel, jalankan **Apache** dan **MySQL**.
+3. Buka `http://localhost/phpmyadmin`, pilih tab **Import**, pilih `database/sharebite.sql`, lalu **Go**. File ini membuat database `sharebite` beserta 13 tabel dan data contoh.
+4. Buka **http://localhost/ShareBite/**.
+
+Jika database ShareBite sudah terpasang sebelumnya, buka database `sharebite` di phpMyAdmin → **SQL** dan jalankan satu kali file `database/migrations/2026_11_food_map.sql` serta `database/migrations/2026_11_delivery_fee.sql`. Keduanya menambah kolom lokasi dan ongkir; tidak mengubah port database. Peta memerlukan internet. Ongkir disepakati langsung antara penerima/donatur dan relawan (tunai atau transfer); aplikasi belum memproses pembayaran otomatis.
+
+Persyaratan: PHP 8.1 atau lebih baru (XAMPP terbaru sudah memenuhi) dengan ekstensi `pdo_mysql`, `mbstring`, dan `fileinfo` (ketiganya aktif secara bawaan di XAMPP).
+
+**Koneksi database.** ShareBite menggunakan MySQL di `127.0.0.1:3307` secara bawaan. Pastikan MySQL XAMPP-mu berjalan di port tersebut; bila port atau kredensial berbeda, buat file `app/config/config.local.php` (tidak perlu di-commit):
+
+```php
+<?php
+define('DB_HOST', '127.0.0.1');
+define('DB_PORT', 3307);
+define('DB_NAME', 'sharebite');
+define('DB_USER', 'root');
+define('DB_PASS', 'password-anda');
+```
+
+**Tanpa Apache**, cukup dari folder proyek: `php -S localhost:8000` lalu buka `http://localhost:8000/`. Pada mode ini **Terminal Log** tampil langsung di jendela terminal tersebut.
+
+### Akun demo
+
+| Email | Password | Peran |
+|---|---|---|
+| `admin@sharebite.test` | `admin123` | Admin |
+| `donor1@sharebite.test` | `password123` | Donatur (Toko Roti Sinar Jaya) |
+| `receiver1@sharebite.test` | `password123` | Penerima |
+| `volunteer1@sharebite.test` | `password123` | Relawan |
+| `multi@sharebite.test` | `password123` | Donatur + Penerima + Relawan |
+
+Ganti semua password demo sebelum aplikasi dipakai di luar lingkungan belajar.
+
+---
+
+## 2. Pengguna dan fitur
+
+| Peran | Yang dapat dilakukan |
+|---|---|
+| **Donatur** | Posting makanan (foto, porsi, kategori, lokasi, batas ambil, kondisi, catatan keamanan), mengelola antrean permintaan, melihat riwayat, **Undo** aktivitas terakhir |
+| **Penerima** | Mencari dan memfilter makanan, mengajukan permintaan (ambil sendiri atau diantar relawan), membatalkan, mengonfirmasi makanan diterima, memberi ulasan |
+| **Relawan** | Mengambil tugas pengantaran, melihat rute terpendek, memperbarui status (dijemput, diantar) |
+| **Admin** | Mengelola pengguna, makanan, kategori, dan wilayah; laporan dengan grafik dan unduhan CSV; monitoring aktivitas dan log eksekusi |
+
+Satu akun dapat memiliki beberapa peran (atur di **Profil & peran**). Semua orang dapat mendaftar. Admin memiliki akses khusus.
+
+---
+
+## 3. Enam struktur data
+
+Semua ada di `app/structures/` dan ditulis sendiri dengan PHP. **Stack** dan **Queue** memakai penunjuk yang dikelola manual (tanpa `array_push`, `array_pop`, `array_shift`, maupun kelas SPL). **Linked List** dan **Tree** memakai kelas simpul (`ListNode`, `TreeNode`) dengan referensi antar simpul. **Graph** memakai daftar ketetanggaan; BFS memakai `Queue` dan DFS memakai `Stack` buatan sendiri. Pada Tree dan Graph, array PHP dipakai hanya sebagai wadah bantu (misalnya tumpukan iteratif).
+
+| Struktur data | File | Dipakai di aplikasi | Operasi |
+|---|---|---|---|
+| **Stack** | `Stack.php` | Riwayat aktivitas dan tombol **Undo** (pop aktivitas teratas lalu membalik efeknya); DFS | Push, Pop, Peek, Display |
+| **Queue** | `Queue.php` | Antrean permintaan per makanan (FIFO); donatur menerima yang terdepan; BFS | Enqueue, Dequeue, Peek, Display |
+| **Linked List** | `LinkedList.php` | Daftar makanan donatur dan hasil **Explore Food** (pencarian dan filter) | Insert (awal/akhir/indeks), Delete, Search, Traverse |
+| **Rekursif** | `Recursive.php` | Penelusuran kategori, subkategori, dan sub-subkategori; filter kategori mencakup semua turunannya | Recursive Traversal (+ faktorial, Fibonacci sebagai demo) |
+| **Tree** | `Tree.php` | Hierarki kategori makanan dan wilayah Surabaya; admin menambah/menghapus lewat Tree lebih dulu | Insert, Delete, Search, Traversal (pre/post/level-order), Subtree |
+| **Graph** | `Graph.php` | Kecamatan sebagai vertex, jarak sebagai edge; rute relawan, urutan "Terdekat" | Add Vertex, Add Edge, BFS, DFS, Dijkstra |
+
+Tabel kompleksitas waktu dan ruang tiap operasi tersedia di setiap modul Lab dan di komentar kode.
+
+---
+
+## 4. Data Structure Lab
+
+Buka menu **Data Structure Lab** (`/data-structure-lab/`). Enam modul struktur data menyediakan visualisasi, form input, tombol operasi, hasil eksekusi, dan tabel kompleksitas. Log eksekusi dipusatkan di **Dashboard Admin → Monitoring aktivitas**.
+
+Eksperimen di Lab memakai **sandbox di sesi browser** sehingga tidak mengubah data aplikasi. Operasi yang gagal (misalnya Pop pada stack kosong) ditampilkan dengan pesan ramah dan tetap tercatat sebagai `FAILED`.
+
+---
+
+## 5. Sistem logging
+
+Setiap operasi struktur data menghasilkan catatan otomatis ke tiga media sekaligus (`app/services/LogService.php`):
+
+| Media | Lokasi |
+|---|---|
+| **Web Log** | Tersedia bagi admin di Dashboard Admin → Monitoring aktivitas |
+| **Terminal Log** | Terminal `php -S` / log error Apache, serta file `storage/logs/terminal.log` |
+| **Database Log** | Tabel `execution_logs`, dapat difilter admin menurut asal, struktur, dan status di Monitoring aktivitas |
+
+Yang dicatat: ID log, waktu eksekusi, nama struktur data, jenis operasi, data input, hasil, status (`SUCCESS`/`FAILED`), dan durasi (ms). Contoh baris terminal:
+
+```text
+[STACK] PUSH activity ACT-001 SUCCESS
+[QUEUE] ENQUEUE request REQ-001 SUCCESS
+[LINKED LIST] INSERT food FOOD-004 (tail) SUCCESS
+[RECURSIVE] FACTORIAL n = 5 SUCCESS
+[TREE] SEARCH category: roti SUCCESS
+[GRAPH] DIJKSTRA 31 → 18 SUCCESS
+[DATABASE] INSERT categories SUCCESS
+```
+
+---
+
+## 6. Struktur folder
+
+```text
+ShareBite/
+├── app/
+│   ├── config/          config.php, Database.php (PDO + prepared statement)
+│   ├── controllers/     AuthController, AdminController
+│   ├── models/          User, Food, Category, Location, FoodRequest, Delivery, Review
+│   ├── structures/      Stack, Queue, LinkedList, Recursive, Tree, Graph (+ Loggable, StructureException)
+│   ├── services/        LogService, FoodService, RequestService, DeliveryService,
+│   │                    ActivityService, RouteService, StatsService, LabKit, LabViz
+│   ├── views/           layout.php, components.php
+│   └── helpers.php, bootstrap.php
+├── public/assets/       css, js, img   (+ public/uploads/foods untuk foto)
+├── dashboard/           donor/, receiver/, volunteer/, admin/
+├── data-structure-lab/  index, stack, queue, linked-list, recursive, tree, graph, logs
+├── database/sharebite.sql
+├── storage/logs/        terminal.log
+├── tests/run_structure_tests.php
+└── index.php, about.php, explore.php, food.php, login.php, register.php, profile.php, logout.php
+```
+
+Database (13 tabel): `users`, `roles`, `user_roles`, `foods`, `categories`, `locations`, `requests`, `queues`, `deliveries`, `activity_logs`, `food_histories`, `execution_logs`, `reviews`, dengan primary key dan foreign key.
+
+---
+
+## 7. Pengujian
+
+```bash
+php tests/run_structure_tests.php
+```
+
+Menjalankan 65 uji otomatis untuk keenam struktur data (kasus normal, underflow/overflow, ID ganda, input tidak valid, hasil BFS/DFS/Dijkstra, dan logging) tanpa memerlukan database.
+
+---
+
+## 8. Keamanan
+
+- Password disimpan dengan `password_hash` (bcrypt); sesi diregenerasi saat login.
+- Semua query memakai prepared statement (PDO).
+- Setiap form POST dilindungi token CSRF; seluruh keluaran di-escape (`e()`).
+- Parameter `?next=` hanya menerima path internal (mencegah open redirect).
+- Unggah foto divalidasi tipe dan ukurannya (maks. 2 MB).
+- Ekspor CSV menetralkan sel yang diawali `=`, `+`, `-`, `@`.
+- Halaman dashboard memeriksa peran di sisi server.
+
+---
+
+## 9. Luaran proyek
+
+- [x] Aplikasi website beserta source code (folder ini; siap di-push ke GitHub)
+- [x] Dokumentasi penggunaan dan penjelasan struktur data (README ini dan komentar kode)
+- [ ] Video demonstrasi atau presentasi
+- [ ] Artikel proyek (PDF) dan bukti submit sesuai ketentuan publikasi dosen

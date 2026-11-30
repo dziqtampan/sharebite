@@ -1,0 +1,176 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Kerangka halaman: <head>, header, sidebar (dashboard / lab), pesan flash, dan footer.
+ *
+ * page_start($judul, [
+ *     'nav'     => 'home|explore|about|lab',   // menu aktif di header
+ *     'dash'    => 'donor|receiver|volunteer|admin',
+ *     'lab'     => 'stack|queue|linked-list|recursive|tree|graph|logs',
+ *     'heading' => 'Judul halaman (h1)',
+ *     'lead'    => 'Keterangan singkat di bawah judul',
+ * ]);
+ * ... isi halaman ...
+ * page_end();
+ */
+
+function dash_menu(string $role): array
+{
+    return [
+        'donor' => [
+            ['index.php', 'Ringkasan'], ['food-form.php', 'Posting makanan'], ['requests.php', 'Antrean & permintaan'], ['history.php', 'Riwayat donasi'],
+            ['/dashboard/activity.php', 'Aktivitas & Undo'],
+        ],
+        'receiver' => [
+            ['index.php', 'Permintaan saya'], ['history.php', 'Riwayat & ulasan'], ['/dashboard/activity.php', 'Aktivitas & Undo'],
+        ],
+        'volunteer' => [
+            ['index.php', 'Tugas pengantaran'], ['history.php', 'Riwayat pengantaran'],
+        ],
+        'admin' => [
+            ['index.php', 'Ringkasan & laporan'], ['users.php', 'Pengguna'], ['foods.php', 'Makanan'],
+            ['categories.php', 'Kategori'], ['locations.php', 'Wilayah'], ['logs.php', 'Monitoring aktivitas'],
+        ],
+    ][$role] ?? [];
+}
+
+function lab_menu(): array
+{
+    return [
+        'stack' => ['stack.php', 'Stack'], 'queue' => ['queue.php', 'Queue'], 'linked-list' => ['linked-list.php', 'Linked List'],
+        'recursive' => ['recursive.php', 'Rekursif'], 'tree' => ['tree.php', 'Tree'], 'graph' => ['graph.php', 'Graph'],
+    ];
+}
+
+function page_start(string $title, array $o = []): void
+{
+    $user = current_user();
+    $nav = $o['nav'] ?? '';
+    $dash = $o['dash'] ?? null;
+    $lab = $o['lab'] ?? null;
+    $bodyClass = $dash ? 'is-dash' : ($lab ? 'is-lab' : 'is-public');
+    $links = [
+        'home' => ['index.php', 'Beranda'], 'explore' => ['explore.php', 'Explore Food'],
+        'about' => ['about.php', 'Tentang'],
+    ];
+    ?>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= e($title) ?> | <?= APP_NAME ?></title>
+    <meta name="description" content="ShareBite menghubungkan donatur makanan berlebih dengan penerima dan relawan di Surabaya.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="<?= e(asset('css/style.css')) ?>">
+    <script>document.documentElement.classList.add('js'); window.SB = {base: <?= json_encode(BASE_URL) ?>};</script>
+    <script src="<?= e(asset('js/app.js')) ?>" defer></script>
+</head>
+<body class="<?= $bodyClass ?>">
+<a class="skip-link" href="#main">Lewati ke konten utama</a>
+<header class="site-header">
+    <div class="container header-inner">
+        <a class="brand" href="<?= e(url('')) ?>" aria-label="<?= APP_NAME ?> — beranda">
+            <img src="<?= e(asset('images/brand/sharebite-logo.png')) ?>" alt="ShareBite" width="205" height="49">
+        </a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+        <nav id="site-nav" class="site-nav" aria-label="Navigasi utama">
+            <?php foreach ($links as $key => [$path, $label]): ?>
+                <a href="<?= e(url($path)) ?>"<?= $nav === $key ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
+            <?php endforeach; ?>
+            <span class="nav-spacer"></span>
+            <?php if ($user): ?>
+                <details class="user-menu">
+                    <summary><span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($user['name'], 0, 1))) ?></span><?= e(strtok($user['name'], ' ')) ?></summary>
+                    <div class="user-pop">
+                        <?php foreach ($user['roles'] as $r): ?>
+                            <a href="<?= e(dashboard_url($r)) ?>">Dashboard <?= e(ROLE_LABELS[$r]) ?></a>
+                        <?php endforeach; ?>
+                        <a href="<?= e(url('profile.php')) ?>">Profil & peran</a>
+                        <a href="<?= e(url('data-structure-lab/index.php')) ?>">Buka Data Structure Lab</a>
+                        <form method="post" action="<?= e(url('logout.php')) ?>"><?= csrf_field() ?><button type="submit">Keluar</button></form>
+                    </div>
+                </details>
+            <?php else: ?>
+                <a href="<?= e(url('login.php')) ?>">Masuk</a>
+                <a class="btn btn-primary btn-sm" href="<?= e(url('register.php')) ?>">Daftar</a>
+            <?php endif; ?>
+        </nav>
+    </div>
+</header>
+<?php if ($dash && $user): ?>
+<div class="shell">
+    <aside class="side" aria-label="Menu dashboard">
+        <p class="side-title"><?= e(ROLE_LABELS[$dash]) ?></p>
+        <nav>
+            <?php $script = (string) ($_SERVER['SCRIPT_NAME'] ?? ''); foreach (dash_menu($dash) as [$file, $label]):
+                $absolute = str_starts_with($file, '/');
+                $href = $absolute ? url(ltrim($file, '/')) : url("dashboard/$dash/$file"); ?>
+                <a href="<?= e($href) ?>"<?= str_ends_with($script, ltrim($file, '/')) ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
+            <?php endforeach; ?>
+        </nav>
+        <?php $others = array_values(array_diff($user['roles'], [$dash])); if ($others): ?>
+            <p class="side-title side-sub">Ganti peran</p>
+            <nav>
+                <?php foreach ($others as $r): ?>
+                    <a href="<?= e(dashboard_url($r)) ?>"><?= e(ROLE_LABELS[$r]) ?></a>
+                <?php endforeach; ?>
+            </nav>
+        <?php endif; ?>
+    </aside>
+    <main id="main" class="shell-main">
+<?php elseif ($lab): ?>
+<div class="shell">
+    <aside class="side side-lab" aria-label="Modul Data Structure Lab">
+        <p class="side-title">Data Structure Lab</p>
+        <nav>
+            <a href="<?= e(url('data-structure-lab/index.php')) ?>"<?= $lab === 'home' ? ' aria-current="page"' : '' ?>>Ikhtisar</a>
+            <?php foreach (lab_menu() as $key => [$file, $label]): ?>
+                <a href="<?= e(url("data-structure-lab/$file")) ?>"<?= $lab === $key ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
+            <?php endforeach; ?>
+        </nav>
+    </aside>
+    <main id="main" class="shell-main">
+<?php else: ?>
+<main id="main">
+<?php endif; ?>
+    <?php if (!empty($o['heading'])): ?>
+        <header class="page-head">
+            <h1><?= e($o['heading']) ?></h1>
+            <?php if (!empty($o['lead'])): ?><p class="lead"><?= e($o['lead']) ?></p><?php endif; ?>
+        </header>
+    <?php endif; ?>
+    <?php foreach (pull_flashes() as [$type, $message]): ?>
+        <div class="alert alert-<?= e($type) ?>" role="<?= $type === 'error' ? 'alert' : 'status' ?>"><?= e($message) ?></div>
+    <?php endforeach; ?>
+<?php
+}
+
+function page_end(): void
+{
+    $dashOrLab = str_contains((string) ($_SERVER['SCRIPT_NAME'] ?? ''), '/dashboard/')
+        || str_contains((string) ($_SERVER['SCRIPT_NAME'] ?? ''), '/data-structure-lab/');
+    ?>
+    </main>
+<?php if ($dashOrLab): ?>
+</div>
+<?php endif; ?>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <div>
+            <p class="footer-brand"><?= APP_NAME ?></p>
+            <p class="muted"><?= APP_TAGLINE ?> Platform berbagi makanan berlebih di Surabaya.</p>
+        </div>
+        <ul class="footer-sdg" aria-label="Tujuan Pembangunan Berkelanjutan">
+            <li><strong>SDG 2</strong> Tanpa Kelaparan</li>
+            <li><strong>SDG 12</strong> Konsumsi dan Produksi yang Bertanggung Jawab</li>
+        </ul>
+    </div>
+</footer>
+</body>
+</html>
+<?php
+}

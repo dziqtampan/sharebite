@@ -1,0 +1,18 @@
+# Pengaturan lokal & rahasia
+app/config/config.local.php
+.env
+
+# Log dan unggahan pengguna (folder tetap dilacak lewat .gitkeep)
+storage/logs/*
+!storage/logs/.gitkeep
+public/uploads/foods/*
+!public/uploads/foods/.gitkeep
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary inspection files
+tmp/
