@@ -66,9 +66,16 @@ function food_card(array $f): string
     $html .= '<div><dt>Tersisa</dt><dd>' . (int) $f['portions_available'] . ' / ' . (int) $f['portions_total'] . ' porsi</dd></div>';
     $html .= '<div><dt>Batas ambil</dt><dd class="' . ($left['urgent'] ? 'is-urgent' : '') . '">' . e($left['text']) . '</dd></div>';
     $html .= '</dl>';
+    $allergenNote = trim((string) ($f['allergen_note'] ?? ''));
+    $html .= '<p class="food-allergen-note"><strong>Alergen:</strong> ' . e($allergenNote !== '' ? $allergenNote : 'Belum dicantumkan') . '</p>';
+    $html .= '<p class="food-halal-note">' . e(halal_info_label((string) ($f['halal_info'] ?? 'belum_dicantumkan'))) . '</p>';
+    if (!empty($f['safety_note'])) {
+        $html .= '<p class="food-safety-note"><strong>Catatan makanan:</strong> ' . e($f['safety_note']) . '</p>';
+    }
     if ((int) $f['allow_delivery'] === 1) {
         $html .= '<p class="small tag-line"><span aria-hidden="true">🛵</span> Bisa diantar relawan</p>';
     }
+    $html .= '<a class="btn btn-primary btn-sm food-card-cta" href="' . e(url('food.php?id=' . (int) $f['id'])) . '">Lihat detail &amp; minta</a>';
     return $html . '</div></article>';
 }
 

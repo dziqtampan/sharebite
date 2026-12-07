@@ -55,6 +55,11 @@ if (!defined('BASE_URL')) {
     define('BASE_URL', ($docRoot !== '' && stripos($root, $docRoot) === 0) ? rtrim(substr($root, strlen($docRoot)), '/') : '');
 }
 
+// Tautan reset memakai URL tetap agar tidak bisa diarahkan lewat Host header.
+defined('APP_URL') || define('APP_URL', rtrim(getenv('SHAREBITE_APP_URL') ?: 'http://localhost' . BASE_URL, '/'));
+defined('MAIL_FROM') || define('MAIL_FROM', getenv('SHAREBITE_MAIL_FROM') ?: 'no-reply@localhost.localdomain');
+defined('FIREBASE_API_KEY') || define('FIREBASE_API_KEY', getenv('SHAREBITE_FIREBASE_API_KEY') ?: '');
+
 // Autoloader: nama file = nama kelas.
 spl_autoload_register(static function (string $class): void {
     foreach (['structures', 'services', 'models', 'controllers', 'config'] as $dir) {

@@ -102,7 +102,7 @@ final class FoodService
                 return false;
             }
             if ($titleHits !== null && !isset($titleHits[(int) $d['id']])) {
-                $haystack = mb_strtolower($d['description'] . ' ' . $d['category_name'] . ' ' . $d['donor_name'] . ' ' . $d['location_name']);
+                $haystack = mb_strtolower($d['description'] . ' ' . $d['category_name'] . ' ' . $d['donor_name'] . ' ' . $d['location_name'] . ' ' . ($d['allergen_note'] ?? '') . ' ' . ($d['halal_note'] ?? '') . ' ' . halal_info_label((string) ($d['halal_info'] ?? 'belum_dicantumkan')));
                 return str_contains($haystack, $needle);
             }
             return true;
@@ -171,9 +171,15 @@ final class FoodService
         }
         $description = trim((string) ($in['description'] ?? ''));
         $safety = trim((string) ($in['safety_note'] ?? ''));
+        $allergen = trim((string) ($in['allergen_note'] ?? ''));
+        $halalInfo = (string) ($in['halal_info'] ?? 'belum_dicantumkan');
+        $halalNote = trim((string) ($in['halal_note'] ?? ''));
         $address = trim((string) ($in['pickup_address'] ?? ''));
-        if (mb_strlen($description) > 1000 || mb_strlen($safety) > 255 || mb_strlen($address) > 255) {
-            $errors[] = 'Deskripsi maks. 1000 karakter; catatan keamanan dan alamat maks. 255 karakter.';
+        if (mb_strlen($description) > 1000 || mb_strlen($safety) > 255 || mb_strlen($allergen) > 255 || mb_strlen($halalNote) > 255 || mb_strlen($address) > 255) {
+            $errors[] = 'Deskripsi maks. 1000 karakter; catatan keamanan, alergen, informasi halal, dan alamat maks. 255 karakter.';
+        }
+        if (!in_array($halalInfo, ['belum_dicantumkan', 'pernyataan_halal', 'ada_bahan_non_halal'], true)) {
+            $errors[] = 'Pilih informasi kehalalan yang tersedia.';
         }
         $latitude = filter_var($in['latitude'] ?? null, FILTER_VALIDATE_FLOAT);
         $longitude = filter_var($in['longitude'] ?? null, FILTER_VALIDATE_FLOAT);
@@ -187,7 +193,8 @@ final class FoodService
         $data = [
             'title' => $title, 'category_id' => $categoryId, 'location_id' => $locationId, 'description' => $description,
             'portions_total' => $portions, 'pickup_deadline' => $deadline, 'food_condition' => $condition,
-            'safety_note' => $safety, 'pickup_address' => $address, 'allow_delivery' => !empty($in['allow_delivery']),
+            'safety_note' => $safety, 'allergen_note' => $allergen, 'halal_info' => $halalInfo, 'halal_note' => $halalNote,
+            'pickup_address' => $address, 'allow_delivery' => !empty($in['allow_delivery']),
             'donor_pays_delivery' => !empty($in['donor_pays_delivery']),
             'latitude' => $latitude === false ? null : $latitude, 'longitude' => $longitude === false ? null : $longitude,
             'donor_type' => $donorType,
@@ -257,7 +264,9 @@ final class FoodService
                 'title' => $data['title'], 'category_id' => $data['category_id'], 'location_id' => $data['location_id'],
                 'description' => $data['description'] ?: null, 'portions_total' => $data['portions_total'],
                 'pickup_deadline' => $data['pickup_deadline'], 'food_condition' => $data['food_condition'],
-                'safety_note' => $data['safety_note'] ?: null, 'pickup_address' => $data['pickup_address'] ?: null,
+                'safety_note' => $data['safety_note'] ?: null, 'allergen_note' => $data['allergen_note'] ?: null,
+                'halal_info' => $data['halal_info'], 'halal_note' => $data['halal_note'] ?: null,
+                'pickup_address' => $data['pickup_address'] ?: null,
                 'latitude' => $data['latitude'], 'longitude' => $data['longitude'], 'donor_type' => $data['donor_type'],
                 'allow_delivery' => $data['allow_delivery'] ? 1 : 0,
                 'donor_pays_delivery' => $data['donor_pays_delivery'] ? 1 : 0,

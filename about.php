@@ -37,10 +37,10 @@ page_start('Tentang ShareBite', [
     <section class="card">
         <h2>Siapa yang memakai ShareBite?</h2>
         <div class="grid grid-4">
-            <article class="role-card"><span aria-hidden="true">🍱</span><h3>Donatur</h3><p class="mb0 small">Posting makanan, melihat antrean, lalu menyetujui atau menolak permintaan.</p></article>
-            <article class="role-card"><span aria-hidden="true">🧺</span><h3>Penerima</h3><p class="mb0 small">Mencari makanan, memilih cara pengambilan, dan mengikuti status permintaan.</p></article>
-            <article class="role-card"><span aria-hidden="true">🛵</span><h3>Relawan</h3><p class="mb0 small">Mengambil tugas, melihat peta rute, lalu memperbarui progres antar.</p></article>
-            <article class="role-card"><span aria-hidden="true">⚙️</span><h3>Admin</h3><p class="mb0 small">Mengelola akun dan data wilayah serta melihat laporan dan aktivitas.</p></article>
+            <article class="role-card"><span aria-hidden="true"><img src="<?= e(asset('img/brand/donatur-ikon.svg')) ?>" alt=""></span><h3>Donatur</h3><p class="mb0 small">Posting makanan, melihat antrean, lalu menyetujui atau menolak permintaan.</p></article>
+            <article class="role-card"><span aria-hidden="true"><img src="<?= e(asset('img/brand/penerima-ikon.svg')) ?>" alt=""></span><h3>Penerima</h3><p class="mb0 small">Mencari makanan, memilih cara pengambilan, dan mengikuti status permintaan.</p></article>
+            <article class="role-card"><span aria-hidden="true"><img src="<?= e(asset('img/brand/relawan-ikon.svg')) ?>" alt=""></span><h3>Relawan</h3><p class="mb0 small">Mengambil tugas, melihat peta rute, lalu memperbarui progres antar.</p></article>
+            <article class="role-card"><span aria-hidden="true"><img src="<?= e(asset('img/brand/admin-ikon.svg')) ?>" alt=""></span><h3>Admin</h3><p class="mb0 small">Mengelola akun dan data wilayah serta melihat laporan dan aktivitas.</p></article>
         </div>
         <p class="muted small" style="margin:1rem 0 0">Satu akun dapat memiliki beberapa peran. Admin mengelola data bersama, sementara tiap pengguna hanya melihat fitur sesuai perannya.</p>
     </section>

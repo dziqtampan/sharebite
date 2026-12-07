@@ -12,10 +12,27 @@ Fokus pengguna adalah alur berbagi makanan dari posting hingga penerima mengonfi
 
 1. Salin folder `ShareBite` ke `C:\xampp\htdocs\`.
 2. Buka XAMPP Control Panel, jalankan **Apache** dan **MySQL**.
-3. Buka `http://localhost/phpmyadmin`, pilih tab **Import**, pilih `database/sharebite.sql`, lalu **Go**. File ini membuat database `sharebite` beserta 13 tabel dan data contoh.
+3. Buka `http://localhost/phpmyadmin`, pilih tab **Import**, pilih `database/sharebite.sql`, lalu **Go**. File ini membuat database `sharebite` beserta 14 tabel dan data contoh.
 4. Buka **http://localhost/ShareBite/**.
 
-Jika database ShareBite sudah terpasang sebelumnya, buka database `sharebite` di phpMyAdmin → **SQL** dan jalankan satu kali file `database/migrations/2026_11_food_map.sql` serta `database/migrations/2026_11_delivery_fee.sql`. Keduanya menambah kolom lokasi dan ongkir; tidak mengubah port database. Peta memerlukan internet. Ongkir disepakati langsung antara penerima/donatur dan relawan (tunai atau transfer); aplikasi belum memproses pembayaran otomatis.
+Jika database ShareBite sudah terpasang sebelumnya, buka database `sharebite` di phpMyAdmin → **SQL** dan jalankan satu kali file migrasi yang belum diterapkan di `database/migrations/`, termasuk `2026_12_password_resets.sql` untuk fitur reset kata sandi. Migrasi lain menambah kolom lokasi, ongkir, catatan alergen, dan informasi halal donatur. Informasi halal diisi oleh donatur dan tidak diverifikasi otomatis oleh ShareBite. Peta memerlukan internet. Ongkir disepakati langsung antara penerima/donatur dan relawan (tunai atau transfer); aplikasi belum memproses pembayaran otomatis.
+
+**Autentikasi Firebase.** Firebase Authentication mengelola pendaftaran, login, perubahan sandi, dan email reset. MySQL tetap menyimpan profil serta data ShareBite; `firebase_uid` menghubungkan akun Firebase dengan baris pengguna.
+
+1. Buat Firebase project, lalu aktifkan **Authentication → Sign-in method → Email/Password**.
+2. Jika memakai database lama yang dibuat sebelum perubahan Firebase ini, jalankan `database/migrations/2026_12_firebase_auth.sql` satu kali. Instalasi baru dari `database/sharebite.sql` sudah memiliki kolom `firebase_uid`, jadi langkah ini dilewati.
+3. Di Firebase Console → **Project settings → General**, salin Web API Key. Tambahkan ke `app/config/config.local.php` bersama alamat aplikasi:
+
+   ```php
+   define('APP_URL', 'http://localhost/ShareBite');
+   define('FIREBASE_API_KEY', 'WEB_API_KEY_FIREBASE');
+   ```
+
+   `config.local.php` sudah diabaikan Git. Jangan menaruh service-account JSON di folder publik atau mengirim kredensial Firebase lewat chat.
+4. Di **Authentication → Settings → Authorized domains**, pastikan `localhost` dan domain hosting nanti sudah terdaftar.
+5. Di **Authentication → Templates → Password reset**, atur action URL ke `http://localhost/ShareBite/reset-password.php`. Setelah hosting, ganti ke URL HTTPS pada domain ShareBite.
+
+Akun lama bermigrasi bertahap: pengguna bisa masuk sekali dengan kata sandi MySQL yang lama, atau meminta reset untuk menerima email Firebase. Akun demo `@sharebite.test` tidak dapat menerima email. Setelah project Firebase dikonfigurasi, restart Apache.
 
 Persyaratan: PHP 8.1 atau lebih baru (XAMPP terbaru sudah memenuhi) dengan ekstensi `pdo_mysql`, `mbstring`, dan `fileinfo` (ketiganya aktif secara bawaan di XAMPP).
 
@@ -50,8 +67,8 @@ Ganti semua password demo sebelum aplikasi dipakai di luar lingkungan belajar.
 
 | Peran | Yang dapat dilakukan |
 |---|---|
-| **Donatur** | Posting makanan (foto, porsi, kategori, lokasi, batas ambil, kondisi, catatan keamanan), mengelola antrean permintaan, melihat riwayat, **Undo** aktivitas terakhir |
-| **Penerima** | Mencari dan memfilter makanan, mengajukan permintaan (ambil sendiri atau diantar relawan), membatalkan, mengonfirmasi makanan diterima, memberi ulasan |
+| **Donatur** | Posting makanan (foto, porsi, kategori, lokasi, batas ambil, kondisi, catatan keamanan dan alergen, informasi halal opsional), mengelola antrean permintaan, melihat riwayat, **Undo** aktivitas terakhir |
+| **Penerima** | Melihat catatan alergen dan informasi halal dari donatur, mencari dan memfilter makanan, mengajukan permintaan (ambil sendiri atau diantar relawan), membatalkan, mengonfirmasi makanan diterima, memberi ulasan |
 | **Relawan** | Mengambil tugas pengantaran, melihat rute terpendek, memperbarui status (dijemput, diantar) |
 | **Admin** | Mengelola pengguna, makanan, kategori, dan wilayah; laporan dengan grafik dan unduhan CSV; monitoring aktivitas dan log eksekusi |
 
@@ -130,7 +147,7 @@ ShareBite/
 └── index.php, about.php, explore.php, food.php, login.php, register.php, profile.php, logout.php
 ```
 
-Database (13 tabel): `users`, `roles`, `user_roles`, `foods`, `categories`, `locations`, `requests`, `queues`, `deliveries`, `activity_logs`, `food_histories`, `execution_logs`, `reviews`, dengan primary key dan foreign key.
+Database (14 tabel): `users`, `roles`, `user_roles`, `foods`, `categories`, `locations`, `requests`, `queues`, `deliveries`, `activity_logs`, `food_histories`, `execution_logs`, `reviews`, dan `password_resets`, dengan primary key dan foreign key.
 
 ---
 
@@ -146,7 +163,8 @@ Menjalankan 65 uji otomatis untuk keenam struktur data (kasus normal, underflow/
 
 ## 8. Keamanan
 
-- Password disimpan dengan `password_hash` (bcrypt); sesi diregenerasi saat login.
+- Saat Firebase aktif, Firebase Authentication mengelola kata sandi dan reset; MySQL menyimpan `firebase_uid` untuk menghubungkan akun dengan profil ShareBite. Mode lokal tanpa Firebase masih mendukung akun lama.
+- Token reset lama diverifikasi secara lokal hanya selama masa berlakunya.
 - Semua query memakai prepared statement (PDO).
 - Setiap form POST dilindungi token CSRF; seluruh keluaran di-escape (`e()`).
 - Parameter `?next=` hanya menerima path internal (mencegah open redirect).

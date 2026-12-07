@@ -20,10 +20,10 @@ page_start('Beranda', ['nav' => 'home']);
             </div>
         </div>
         <div class="hero-art hero-food-grid" aria-label="Contoh makanan yang dibagikan di ShareBite">
-            <figure class="hero-food"><img src="<?= e(asset('images/hero-food/nasi-kuning.jpg')) ?>" alt="Sepiring nasi kuning lengkap dengan lauk" fetchpriority="high"><figcaption>Nasi kuning</figcaption></figure>
-            <figure class="hero-food"><img src="<?= e(asset('images/hero-food/makanan-beragam.jpg')) ?>" alt="Aneka makanan dan minuman sehat" loading="lazy"><figcaption>Beragam pilihan</figcaption></figure>
-            <figure class="hero-food"><img src="<?= e(asset('images/hero-food/ayam-sayur.jpg')) ?>" alt="Hidangan ayam dengan sayuran" loading="lazy"><figcaption>Menu sehat</figcaption></figure>
-            <figure class="hero-food"><img src="<?= e(asset('images/hero-food/jajanan-pasar.jpg')) ?>" alt="Aneka jajanan pasar" loading="lazy"><figcaption>Jajanan pasar</figcaption></figure>
+            <figure class="hero-food"><img src="<?= e(asset('img/hero-food/nasi-kuning.jpg')) ?>" alt="Sepiring nasi kuning lengkap dengan lauk" fetchpriority="high"><figcaption>Nasi kuning</figcaption></figure>
+            <figure class="hero-food"><img src="<?= e(asset('img/hero-food/makanan-beragam.jpg')) ?>" alt="Aneka makanan dan minuman sehat" loading="lazy"><figcaption>Beragam pilihan</figcaption></figure>
+            <figure class="hero-food"><img src="<?= e(asset('img/hero-food/ayam-sayur.jpg')) ?>" alt="Hidangan ayam dengan sayuran" loading="lazy"><figcaption>Menu sehat</figcaption></figure>
+            <figure class="hero-food"><img src="<?= e(asset('img/hero-food/jajanan-pasar.jpg')) ?>" alt="Aneka jajanan pasar" loading="lazy"><figcaption>Jajanan pasar</figcaption></figure>
         </div>
     </div>
 </section>

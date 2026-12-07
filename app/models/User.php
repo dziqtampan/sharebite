@@ -31,11 +31,16 @@ final class User
     {
         Database::begin();
         try {
-            $id = Database::insert('users', [
-                'name' => $data['name'], 'email' => $data['email'], 'password_hash' => $data['password_hash'],
+            $userData = [
+                'name' => $data['name'], 'email' => $data['email'],
+                'password_hash' => $data['password_hash'],
                 'phone' => $data['phone'] ?: null, 'address' => $data['address'] ?: null,
                 'location_id' => $data['location_id'] ?: null, 'is_active' => 1, 'created_at' => date('Y-m-d H:i:s'),
-            ]);
+            ];
+            if (!empty($data['firebase_uid'])) {
+                $userData['firebase_uid'] = $data['firebase_uid'];
+            }
+            $id = Database::insert('users', $userData);
             self::attachRoles($id, $roles);
             Database::commit();
             return $id;
@@ -50,6 +55,19 @@ final class User
         Database::update('users', [
             'name' => $data['name'], 'phone' => $data['phone'] ?: null,
             'address' => $data['address'] ?: null, 'location_id' => $data['location_id'] ?: null,
+        ], 'id = ?', [$id]);
+    }
+
+    public static function updatePassword(int $id, string $passwordHash): void
+    {
+        Database::update('users', ['password_hash' => $passwordHash], 'id = ?', [$id]);
+    }
+
+    public static function linkFirebaseAccount(int $id, string $firebaseUid, string $passwordMarker): void
+    {
+        Database::update('users', [
+            'firebase_uid' => $firebaseUid,
+            'password_hash' => $passwordMarker,
         ], 'id = ?', [$id]);
     }
 

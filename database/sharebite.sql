@@ -1,6 +1,6 @@
 -- =====================================================================
 --  SHAREBITE — Food Sharing & Data Structure Management System
---  Skema database MySQL / MariaDB (XAMPP)  |  13 tabel
+--  Skema database MySQL / MariaDB (XAMPP)  |  14 tabel
 --
 --  Cara impor:
 --    phpMyAdmin  -> tab "Import" -> pilih file ini -> Go
@@ -25,6 +25,7 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS reviews;
+DROP TABLE IF EXISTS password_resets;
 DROP TABLE IF EXISTS execution_logs;
 DROP TABLE IF EXISTS food_histories;
 DROP TABLE IF EXISTS activity_logs;
@@ -71,6 +72,7 @@ CREATE TABLE users (
     id            INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name          VARCHAR(100) NOT NULL,
     email         VARCHAR(150) NOT NULL UNIQUE,
+    firebase_uid  VARCHAR(128) NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
     phone         VARCHAR(30)  NULL,
     address       VARCHAR(255) NULL,
@@ -118,6 +120,9 @@ CREATE TABLE foods (
     pickup_deadline    DATETIME NOT NULL,
     food_condition     ENUM('segar','dimasak_hari_ini','kemasan_tertutup','beku') NOT NULL DEFAULT 'segar',
     safety_note        VARCHAR(255) NULL,
+    allergen_note      VARCHAR(255) NULL,
+    halal_info         ENUM('belum_dicantumkan','pernyataan_halal','ada_bahan_non_halal') NOT NULL DEFAULT 'belum_dicantumkan',
+    halal_note         VARCHAR(255) NULL,
     pickup_address     VARCHAR(255) NULL,
       latitude           DECIMAL(10,7) NULL,
       longitude          DECIMAL(10,7) NULL,
@@ -259,6 +264,20 @@ CREATE TABLE reviews (
     CONSTRAINT fk_reviews_food     FOREIGN KEY (food_id)     REFERENCES foods(id),
     CONSTRAINT fk_reviews_reviewer FOREIGN KEY (reviewer_id) REFERENCES users(id),
     CONSTRAINT fk_reviews_donor    FOREIGN KEY (donor_id)    REFERENCES users(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- 14. password_resets — token sekali pakai untuk reset kata sandi
+-- ---------------------------------------------------------------------
+CREATE TABLE password_resets (
+    id         BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    user_id    INT UNSIGNED NOT NULL,
+    token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+    expires_at DATETIME NOT NULL,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_password_resets_user_created (user_id, created_at),
+    KEY idx_password_resets_expires (expires_at),
+    CONSTRAINT fk_password_resets_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------

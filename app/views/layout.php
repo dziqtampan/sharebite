@@ -50,8 +50,14 @@ function page_start(string $title, array $o = []): void
     $dash = $o['dash'] ?? null;
     $lab = $o['lab'] ?? null;
     $bodyClass = $dash ? 'is-dash' : ($lab ? 'is-lab' : 'is-public');
+    $dashboardLogos = [
+        'admin' => 'admin-horizontal.svg',
+        'donor' => 'donatur-horizontal.svg',
+        'receiver' => 'penerima-horizontal.svg',
+        'volunteer' => 'relawan-horizontal.svg',
+    ];
     $links = [
-        'home' => ['index.php', 'Beranda'], 'explore' => ['explore.php', 'Explore Food'],
+        'home' => ['index.php', 'Beranda'], 'explore' => ['explore.php', 'Jelajahi makanan'],
         'about' => ['about.php', 'Tentang'],
     ];
     ?>
@@ -74,7 +80,7 @@ function page_start(string $title, array $o = []): void
 <header class="site-header">
     <div class="container header-inner">
         <a class="brand" href="<?= e(url('')) ?>" aria-label="<?= APP_NAME ?> — beranda">
-            <img src="<?= e(asset('images/brand/sharebite-logo.png')) ?>" alt="ShareBite" width="205" height="49">
+            <img src="<?= e(asset('img/brand/sharebite-horizontal.svg')) ?>" alt="ShareBite" width="228" height="60">
         </a>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
         <nav id="site-nav" class="site-nav" aria-label="Navigasi utama">
@@ -104,7 +110,7 @@ function page_start(string $title, array $o = []): void
 <?php if ($dash && $user): ?>
 <div class="shell">
     <aside class="side" aria-label="Menu dashboard">
-        <p class="side-title"><?= e(ROLE_LABELS[$dash]) ?></p>
+        <p class="side-brand"><img src="<?= e(asset('img/brand/' . ($dashboardLogos[$dash] ?? 'sharebite-horizontal.svg'))) ?>" alt="ShareBite <?= e(ROLE_LABELS[$dash]) ?>" width="397" height="120"></p>
         <nav>
             <?php $script = (string) ($_SERVER['SCRIPT_NAME'] ?? ''); foreach (dash_menu($dash) as [$file, $label]):
                 $absolute = str_starts_with($file, '/');
@@ -161,7 +167,9 @@ function page_end(): void
 <footer class="site-footer">
     <div class="container footer-inner">
         <div>
-            <p class="footer-brand"><?= APP_NAME ?></p>
+            <a class="footer-brand" href="<?= e(url('')) ?>" aria-label="<?= APP_NAME ?> — beranda">
+                <img src="<?= e(asset('img/brand/sharebite-horizontal.svg')) ?>" alt="" width="228" height="60">
+            </a>
             <p class="muted"><?= APP_TAGLINE ?> Platform berbagi makanan berlebih di Surabaya.</p>
         </div>
         <ul class="footer-sdg" aria-label="Tujuan Pembangunan Berkelanjutan">

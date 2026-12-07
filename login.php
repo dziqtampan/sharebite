@@ -8,6 +8,7 @@ if (is_logged_in()) {
 }
 
 $error = null;
+$passwordReset = input('password_reset') === '1';
 if (is_post()) {
     csrf_check();
     $result = AuthController::login(mb_strtolower((string) input('email', '')), (string) ($_POST['password'] ?? ''));
@@ -25,6 +26,7 @@ page_start('Masuk', ['nav' => 'login']);
 <div class="container" style="padding:2rem 0 3rem">
     <div class="card form-card narrow">
         <h1 style="font-size:1.7rem">Masuk ke ShareBite</h1>
+        <?php if ($passwordReset): ?><div class="alert alert-success" role="status">Kata sandi berhasil diatur ulang. Silakan masuk dengan kata sandi baru.</div><?php endif; ?>
         <?php if ($error): ?><div class="alert alert-error" role="alert"><?= e($error) ?></div><?php endif; ?>
         <form method="post" action="<?= e(url('login.php')) ?>" novalidate>
             <?= csrf_field() ?>
@@ -35,6 +37,7 @@ page_start('Masuk', ['nav' => 'login']);
                 <input id="password" type="password" name="password" autocomplete="current-password" required></div>
             <button class="btn btn-primary" style="width:100%" type="submit">Masuk</button>
         </form>
+        <p class="muted small" style="margin:.75rem 0 0"><a href="<?= e(url('forgot-password.php')) ?>">Lupa kata sandi?</a></p>
         <p class="muted small" style="margin:1rem 0 0">Belum punya akun? <a href="<?= e(url('register.php')) ?>">Daftar</a>.</p>
         <details class="small" style="margin-top:1rem">
             <summary>Akun demo (untuk pengujian)</summary>

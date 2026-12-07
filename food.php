@@ -81,6 +81,8 @@ page_start($food['title'], ['nav' => 'explore']);
                     <dt>Batas pengambilan</dt><dd class="<?= $left['urgent'] ? 'is-urgent' : '' ?>"><?= e(fmt_datetime((string) $food['pickup_deadline'])) ?> · <?= e($left['text']) ?></dd>
                     <dt>Kondisi</dt><dd><?= e(condition_label((string) $food['food_condition'])) ?></dd>
                     <?php if ($food['safety_note']): ?><dt>Keamanan makanan</dt><dd><?= e($food['safety_note']) ?></dd><?php endif; ?>
+                    <dt>Catatan alergen</dt><dd><?= e(trim((string) ($food['allergen_note'] ?? '')) !== '' ? $food['allergen_note'] : 'Belum dicantumkan oleh donatur') ?></dd>
+                    <dt>Informasi halal</dt><dd><?= e(halal_info_label((string) ($food['halal_info'] ?? 'belum_dicantumkan'))) ?><?php if (!empty($food['halal_note'])): ?><br><?= e($food['halal_note']) ?><?php endif; ?><br><span class="help">Informasi berasal dari donatur dan belum diverifikasi ShareBite.</span></dd>
                     <dt>Lokasi</dt><dd><?= e($food['location_name']) ?><?= $food['pickup_address'] ? ' · ' . e($food['pickup_address']) : '' ?></dd>
                     <dt>Pengantaran</dt><dd><?= (int) $food['allow_delivery'] ? 'Ambil sendiri gratis atau diantar relawan' : 'Hanya ambil sendiri (gratis)' ?></dd>
                     <?php if ((int) $food['allow_delivery']): ?><dt>Ongkir</dt><dd><?= (int) $food['donor_pays_delivery'] ? 'Rp7.000 untuk 2 km pertama, Rp1.200/km berikutnya; ditanggung donatur' : 'Rp7.000 untuk 2 km pertama, Rp1.200/km berikutnya; dibayar langsung kepada relawan' ?></dd><?php endif; ?>

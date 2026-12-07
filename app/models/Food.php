@@ -15,7 +15,7 @@ final class Food
     /** Kolom yang boleh diubah lewat update() / undo. */
     public const EDITABLE = [
         'category_id', 'location_id', 'title', 'description', 'photo', 'portions_total', 'portions_available',
-        'pickup_deadline', 'food_condition', 'safety_note', 'pickup_address', 'latitude', 'longitude', 'donor_type', 'allow_delivery', 'donor_pays_delivery', 'status',
+        'pickup_deadline', 'food_condition', 'safety_note', 'allergen_note', 'halal_info', 'halal_note', 'pickup_address', 'latitude', 'longitude', 'donor_type', 'allow_delivery', 'donor_pays_delivery', 'status',
     ];
 
     public static function find(int $id): ?array
@@ -58,7 +58,9 @@ final class Food
             'title' => $data['title'], 'description' => $data['description'] ?: null, 'photo' => $data['photo'] ?: null,
             'portions_total' => $data['portions_total'], 'portions_available' => $data['portions_total'],
             'pickup_deadline' => $data['pickup_deadline'], 'food_condition' => $data['food_condition'],
-            'safety_note' => $data['safety_note'] ?: null, 'pickup_address' => $data['pickup_address'] ?: null,
+            'safety_note' => $data['safety_note'] ?: null, 'allergen_note' => $data['allergen_note'] ?: null,
+            'halal_info' => $data['halal_info'], 'halal_note' => $data['halal_note'] ?: null,
+            'pickup_address' => $data['pickup_address'] ?: null,
             'latitude' => $data['latitude'], 'longitude' => $data['longitude'], 'donor_type' => $data['donor_type'],
             'allow_delivery' => $data['allow_delivery'] ? 1 : 0, 'donor_pays_delivery' => $data['donor_pays_delivery'] ? 1 : 0, 'status' => 'tersedia',
             'created_at' => $now, 'updated_at' => $now,

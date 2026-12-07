@@ -12,6 +12,7 @@ if (is_post()) {
     if (input('action') === 'password') {
         $pwErrors = AuthController::changePassword($user, (string) ($_POST['current'] ?? ''), (string) ($_POST['new'] ?? ''), (string) ($_POST['confirm'] ?? ''));
         if (!$pwErrors) {
+            login_user(User::find((int) $user['id']));
             flash('success', 'Kata sandi berhasil diubah.');
             redirect('profile.php');
         }

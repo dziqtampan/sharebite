@@ -20,6 +20,7 @@ if (is_post()) {
 Food::expireOverdue();
 $stats = StatsService::receiver($uid);
 $active = array_values(array_filter(FoodRequest::byReceiver($uid), static fn(array $r): bool => in_array($r['status'], ['menunggu', 'dikonfirmasi'], true)));
+$waitingCount = count(array_filter($active, static fn(array $r): bool => $r['status'] === 'menunggu'));
 $stack = ActivityService::stack($uid);
 $top = $stack->isEmpty() ? null : $stack->toArray()[0];
 
@@ -32,11 +33,15 @@ page_start('Dashboard penerima', ['dash' => 'receiver', 'heading' => 'Halo, ' . 
     [$stats['portions'], 'porsi diterima'],
 ]) ?>
 
-<div class="card spread" style="margin-top:1.25rem">
-    <div><strong>Butuh makanan?</strong><br><span class="muted">Jelajahi makanan tersedia di sekitar Anda dan ajukan permintaan.</span></div>
+<div class="card spread receiver-action-panel" style="margin-top:1.25rem">
+    <div role="status" aria-live="polite">
+        <span class="status-kicker">Update permintaan</span>
+        <strong class="receiver-action-title"><?= $active ? ($waitingCount > 0 ? $waitingCount . ' permintaan menunggu diproses' : 'Semua permintaan aktif sudah dikonfirmasi') : 'Belum ada permintaan aktif' ?></strong>
+        <span class="muted"><?= $active ? ($waitingCount > 0 ? 'Pantau posisi antrean di bawah. Kami tampilkan status dan langkah berikutnya pada setiap permintaan.' : 'Lihat detail pengambilan atau progres pengantaran pada daftar di bawah.') : 'Jelajahi makanan yang tersedia di sekitar Anda untuk mulai mengajukan permintaan.' ?></span>
+    </div>
     <div class="actions">
         <?php if ($top): ?><?= action_button('undo', [], 'Batalkan aktivitas terakhir', 'btn', 'Batalkan: ' . LabKit::label($top) . '?') ?><?php endif; ?>
-        <a class="btn btn-primary" href="<?= e(url('explore.php')) ?>">Cari makanan</a>
+        <a class="btn btn-primary" href="<?= e(url($active ? 'dashboard/receiver/index.php#active' : 'explore.php')) ?>"><?= $active ? 'Lihat permintaan' : 'Cari makanan' ?></a>
     </div>
 </div>
 
@@ -62,11 +67,21 @@ page_start('Dashboard penerima', ['dash' => 'receiver', 'heading' => 'Halo, ' . 
         $route = ($delivery && !$pending) ? RouteService::route((int) $r['food_location_id'], $dropoff) : null;
         $canReceive = !$pending && (!$delivery || $r['delivery_status'] === 'diantar');
         $onTheWay = $delivery && in_array($r['delivery_status'], ['dijemput', 'diantar'], true);
+        $requestUpdate = match (true) {
+            $pending => 'Permintaan terkirim. Donatur akan memprosesnya sesuai urutan antrean.',
+            !$delivery => 'Disetujui. Silakan ambil sebelum ' . fmt_short((string) $r['pickup_deadline']) . '.',
+            $r['delivery_status'] === 'menunggu' => 'Disetujui. Saat ini menunggu relawan mengambil tugas.',
+            $r['delivery_status'] === 'ditugaskan' => 'Relawan' . (!empty($r['volunteer_name']) ? ' ' . $r['volunteer_name'] : '') . ' sudah mengambil tugas.',
+            $r['delivery_status'] === 'dijemput' => 'Makanan sudah dijemput dan sedang menuju ke penerima.',
+            $r['delivery_status'] === 'diantar' => 'Makanan sedang diantar. Konfirmasi setelah Anda menerimanya.',
+            default => 'Status permintaan Anda sedang diperbarui.',
+        };
     ?>
         <article class="card req-card">
             <?= food_visual($r + ['title' => $r['food_title'], 'category_icon' => $r['category_icon']]) ?>
             <div>
                 <div class="chip-row"><?= status_badge((string) $r['status']) ?><?php if ($delivery && $r['delivery_status']): ?><?= status_badge((string) $r['delivery_status']) ?><?php endif; ?></div>
+                <p class="request-update" role="status"><span aria-hidden="true">●</span><?= e($requestUpdate) ?></p>
                 <h3><a href="<?= e(url('food.php?id=' . (int) $r['food_id'])) ?>"><?= e($r['food_title']) ?></a> <span class="muted small"><?= e(code('REQ', (int) $r['id'])) ?></span></h3>
                 <p class="mb0 small muted"><?= (int) $r['portions'] ?> porsi · <?= e(method_label((string) $r['method'])) ?> · dari <?= e($r['donor_name']) ?> (<?= e($r['food_location_name']) ?>)</p>
                 <?php if ($delivery && $r['delivery_status'] && $r['fee_amount'] !== null): ?><p class="small"><strong>Ongkir:</strong> Rp<?= number_format((int) $r['fee_amount'], 0, ',', '.') ?><?= (int) $r['donor_pays_delivery'] ? ' · ditanggung donatur' : ' · dibayar langsung kepada relawan' ?></p><?php elseif ($delivery && !$pending): ?><p class="small muted">Ongkir Rp7.000 untuk 2 km pertama, lalu Rp1.200/km berikutnya.</p><?php endif; ?>

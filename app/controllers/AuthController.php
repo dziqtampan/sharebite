@@ -23,24 +23,55 @@ final class AuthController
             return ['user' => null, 'error' => 'Terlalu banyak percobaan masuk. Coba lagi beberapa menit lagi.'];
         }
 
+        $email = mb_strtolower(trim($email));
         $user = $email !== '' ? User::findByEmail($email) : null;
-        // password_verify tetap dijalankan walau akun tidak ada agar waktu respons tidak membocorkan email terdaftar.
-        $hash = $user['password_hash'] ?? '$2y$10$2wRSgf.8zmF6Vvlt.RC84.X7a/mxa.eHweDlMZYnnZo2S4O5TKQy6'; // hash tiruan yang valid
-        $valid = password_verify($password, $hash) && $user !== null;
-
-        if (!$valid) {
-            $attempts[] = time();
-            $_SESSION['login_fail'] = array_values($attempts);
-            return ['user' => null, 'error' => 'Email atau kata sandi salah.'];
+        if (!FirebaseAuthService::enabled()) {
+            return self::legacyLogin($user, $password, $attempts);
+        }
+        if ($user === null) {
+            password_verify($password, '$2y$10$2wRSgf.8zmF6Vvlt.RC84.X7a/mxa.eHweDlMZYnnZo2S4O5TKQy6');
+            return self::failedLogin($attempts);
         }
         if ((int) $user['is_active'] !== 1) {
             return ['user' => null, 'error' => 'Akun Anda dinonaktifkan. Hubungi admin ShareBite.'];
         }
-        unset($_SESSION['login_fail']);
-        if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {
-            Database::query('UPDATE users SET password_hash = ? WHERE id = ?', [password_hash($password, PASSWORD_DEFAULT), (int) $user['id']]);
+
+        try {
+            $firebaseUser = FirebaseAuthService::signIn($email, $password);
+            if (!empty($user['firebase_uid']) && !hash_equals((string) $user['firebase_uid'], (string) ($firebaseUser['localId'] ?? ''))) {
+                error_log('[ShareBite] Firebase UID mismatch during login.');
+                return ['user' => null, 'error' => 'Akun tidak dapat diverifikasi. Hubungi admin ShareBite.'];
+            }
+            if (empty($user['firebase_uid'])) {
+                $user = self::linkFirebaseUser($user, (string) ($firebaseUser['localId'] ?? ''));
+            }
+            unset($_SESSION['login_fail']);
+            return ['user' => $user, 'error' => null];
+        } catch (FirebaseAuthException $e) {
+            if (!FirebaseAuthService::isCredentialError($e)) {
+                error_log('[ShareBite] Firebase login failed: ' . $e->firebaseCode());
+                return ['user' => null, 'error' => 'Layanan login sedang tidak tersedia. Coba lagi nanti.'];
+            }
         }
-        return ['user' => $user, 'error' => null];
+
+        // Migrasi bertahap: akun MySQL lama bisa masuk sekali dengan sandi lamanya.
+        if (empty($user['firebase_uid']) && password_verify($password, (string) $user['password_hash'])) {
+            try {
+                $firebaseUser = FirebaseAuthService::signUp($email, $password);
+                $user = self::linkFirebaseUser($user, (string) ($firebaseUser['localId'] ?? ''));
+                unset($_SESSION['login_fail']);
+                return ['user' => $user, 'error' => null];
+            } catch (FirebaseAuthException $e) {
+                if ($e->firebaseCode() === 'EMAIL_EXISTS') {
+                    error_log('[ShareBite] Legacy account matches an existing Firebase email; password reset is required.');
+                    return ['user' => null, 'error' => 'Akun sedang dipindahkan. Gunakan Lupa Kata Sandi untuk membuat sandi baru.'];
+                }
+                error_log('[ShareBite] Firebase account migration failed: ' . $e->firebaseCode());
+                return ['user' => null, 'error' => 'Layanan login sedang tidak tersedia. Coba lagi nanti.'];
+            }
+        }
+
+        return self::failedLogin($attempts);
     }
 
     /**
@@ -76,10 +107,34 @@ final class AuthController
             return ['id' => null, 'errors' => $errors];
         }
 
-        $id = User::create([
-            'name' => $name, 'email' => $email, 'password_hash' => password_hash($password, PASSWORD_DEFAULT),
-            'phone' => $profile['phone'], 'address' => $profile['address'], 'location_id' => $profile['location_id'],
-        ], $roles);
+        $firebaseUser = null;
+        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+        if (FirebaseAuthService::enabled()) {
+            try {
+                $firebaseUser = FirebaseAuthService::signUp($email, $password);
+                $passwordHash = self::passwordMarker();
+            } catch (FirebaseAuthException $e) {
+                error_log('[ShareBite] Firebase registration failed: ' . $e->firebaseCode());
+                $errors[] = $e->firebaseCode() === 'EMAIL_EXISTS'
+                    ? 'Email sudah terdaftar. Silakan masuk atau gunakan Lupa Kata Sandi.'
+                    : 'Pendaftaran sedang tidak dapat terhubung ke layanan akun. Coba lagi nanti.';
+                return ['id' => null, 'errors' => $errors];
+            }
+        }
+
+        try {
+            $id = User::create([
+                'name' => $name, 'email' => $email,
+                'firebase_uid' => $firebaseUser['localId'] ?? null,
+                'password_hash' => $passwordHash,
+                'phone' => $profile['phone'], 'address' => $profile['address'], 'location_id' => $profile['location_id'],
+            ], $roles);
+        } catch (Throwable $e) {
+            if (is_array($firebaseUser) && !empty($firebaseUser['idToken'])) {
+                try { FirebaseAuthService::deleteAccount((string) $firebaseUser['idToken']); } catch (Throwable) {}
+            }
+            throw $e;
+        }
         return ['id' => $id, 'errors' => []];
     }
 
@@ -117,17 +172,81 @@ final class AuthController
     public static function changePassword(array $user, string $current, string $new, string $confirm): array
     {
         $row = User::find((int) $user['id']);
-        if ($row === null || !password_verify($current, $row['password_hash'])) {
-            return ['Kata sandi saat ini salah.'];
-        }
+        if ($row === null) { return ['Akun tidak ditemukan.']; }
         if (strlen($new) < 8) {
             return ['Kata sandi baru minimal 8 karakter.'];
         }
         if ($new !== $confirm) {
             return ['Konfirmasi kata sandi baru tidak cocok.'];
         }
-        Database::update('users', ['password_hash' => password_hash($new, PASSWORD_DEFAULT)], 'id = ?', [(int) $user['id']]);
+        if (FirebaseAuthService::enabled()) {
+            try {
+                FirebaseAuthService::changePassword((string) $row['email'], $current, $new);
+            } catch (FirebaseAuthException $e) {
+                if (FirebaseAuthService::isCredentialError($e)) {
+                    return ['Kata sandi saat ini salah.'];
+                }
+                error_log('[ShareBite] Firebase password update failed: ' . $e->firebaseCode());
+                return ['Kata sandi belum dapat diubah. Coba lagi nanti.'];
+            }
+            User::updatePassword((int) $user['id'], self::passwordMarker());
+            PasswordReset::deleteForUser((int) $user['id']);
+            return [];
+        }
+        if (!password_verify($current, (string) $row['password_hash'])) {
+            return ['Kata sandi saat ini salah.'];
+        }
+        Database::begin();
+        try {
+            User::updatePassword((int) $user['id'], password_hash($new, PASSWORD_DEFAULT));
+            PasswordReset::deleteForUser((int) $user['id']);
+            Database::commit();
+        } catch (Throwable $e) {
+            Database::rollback();
+            throw $e;
+        }
         return [];
+    }
+
+    private static function legacyLogin(?array $user, string $password, array $attempts): array
+    {
+        $hash = $user['password_hash'] ?? '$2y$10$2wRSgf.8zmF6Vvlt.RC84.X7a/mxa.eHweDlMZYnnZo2S4O5TKQy6';
+        $valid = password_verify($password, (string) $hash) && $user !== null;
+        if (!$valid) { return self::failedLogin($attempts); }
+        if ((int) $user['is_active'] !== 1) {
+            return ['user' => null, 'error' => 'Akun Anda dinonaktifkan. Hubungi admin ShareBite.'];
+        }
+        unset($_SESSION['login_fail']);
+        if (password_needs_rehash((string) $hash, PASSWORD_DEFAULT)) {
+            $hash = password_hash($password, PASSWORD_DEFAULT);
+            User::updatePassword((int) $user['id'], (string) $hash);
+            $user['password_hash'] = $hash;
+        }
+        return ['user' => $user, 'error' => null];
+    }
+
+    private static function failedLogin(array $attempts): array
+    {
+        $attempts[] = time();
+        $_SESSION['login_fail'] = array_values($attempts);
+        return ['user' => null, 'error' => 'Email atau kata sandi salah.'];
+    }
+
+    private static function linkFirebaseUser(array $user, string $firebaseUid): array
+    {
+        if ($firebaseUid === '') {
+            throw new FirebaseAuthException('MISSING_FIREBASE_UID');
+        }
+        $marker = self::passwordMarker();
+        User::linkFirebaseAccount((int) $user['id'], $firebaseUid, $marker);
+        $user['firebase_uid'] = $firebaseUid;
+        $user['password_hash'] = $marker;
+        return $user;
+    }
+
+    private static function passwordMarker(): string
+    {
+        return password_hash(FirebaseAuthService::randomPassword(), PASSWORD_DEFAULT);
     }
 
     /** Bagian profil yang sama pada pendaftaran dan ubah profil. */

@@ -147,10 +147,18 @@ function current_user(bool $refresh = false): ?array
     if ($id > 0) {
         $user = User::find($id);
         if ($user !== null && (int) $user['is_active'] === 1) {
+            $sessionHash = $_SESSION['auth_password_hash'] ?? null;
+            if (!is_string($sessionHash) || !hash_equals((string) $user['password_hash'], $sessionHash)) {
+                unset($_SESSION['user_id'], $_SESSION['active_role'], $_SESSION['auth_password_hash']);
+                if (session_status() === PHP_SESSION_ACTIVE) {
+                    session_regenerate_id(true);
+                }
+                return null;
+            }
             $user['roles'] = User::roles($id);
             $cache = $user;
         } else {
-            unset($_SESSION['user_id'], $_SESSION['active_role']);
+            unset($_SESSION['user_id'], $_SESSION['active_role'], $_SESSION['auth_password_hash']);
         }
     }
     return $cache;
@@ -171,6 +179,7 @@ function login_user(array $user): void
 {
     session_regenerate_id(true);
     $_SESSION['user_id'] = (int) $user['id'];
+    $_SESSION['auth_password_hash'] = (string) $user['password_hash'];
     $roles = User::roles((int) $user['id']);
     foreach (['admin', 'donor', 'receiver', 'volunteer'] as $r) {
         if (in_array($r, $roles, true)) {
@@ -264,6 +273,15 @@ function plural_porsi(int $n): string
 function condition_label(string $c): string
 {
     return ['segar' => 'Segar', 'dimasak_hari_ini' => 'Dimasak hari ini', 'kemasan_tertutup' => 'Kemasan tertutup', 'beku' => 'Beku'][$c] ?? $c;
+}
+
+function halal_info_label(string $info): string
+{
+    return [
+        'belum_dicantumkan' => 'Informasi halal belum dicantumkan',
+        'pernyataan_halal' => 'Donatur menyatakan halal',
+        'ada_bahan_non_halal' => 'Donatur mencantumkan bahan non-halal',
+    ][$info] ?? 'Informasi halal belum dicantumkan';
 }
 
 function method_label(string $m): string

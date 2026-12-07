@@ -48,10 +48,11 @@ page_start('Dashboard donatur', ['dash' => 'donor', 'heading' => 'Halo, ' . strt
     [$stats['rating'] !== null ? number_format($stats['rating'], 1, ',', '.') . ' ★' : '–', $stats['rating_count'] . ' ulasan'],
 ]) ?>
 
-<div class="card spread" style="margin-top:1.25rem">
-    <div>
-        <strong><?= $stats['waiting'] > 0 ? 'Ada permintaan yang perlu diproses' : ($stats['open'] > 0 ? 'Posting Anda sedang tersedia' : 'Mulai berbagi makanan') ?></strong><br>
-        <span class="muted"><?= $stats['waiting'] > 0 ? 'Buka antrean untuk meninjau permintaan terlama lebih dulu.' : ($stats['open'] > 0 ? 'Penerima dapat menemukan dan meminta makanan Anda.' : 'Buat posting agar penerima dapat menemukan makanan Anda.') ?></span>
+<div class="card spread donor-action-panel" style="margin-top:1.25rem">
+    <div role="status" aria-live="polite">
+        <span class="status-kicker">Perlu perhatian</span>
+        <strong class="donor-action-title"><?= $stats['waiting'] > 0 ? 'Ada ' . (int) $stats['waiting'] . ' permintaan menunggu' : ($stats['open'] > 0 ? 'Posting Anda sedang tersedia' : 'Belum ada makanan yang dibagikan') ?></strong>
+        <span class="muted"><?= $stats['waiting'] > 0 ? 'Tinjau antrean untuk memproses permintaan yang masuk.' : ($stats['open'] > 0 ? 'Penerima dapat menemukan dan meminta makanan Anda.' : 'Posting makanan agar penerima di sekitar dapat menemukannya.') ?></span>
     </div>
     <div class="actions">
         <?php if ($top): ?><?= action_button('undo', [], 'Batalkan (Undo)', 'btn', 'Batalkan: ' . LabKit::label($top) . '?') ?><?php endif; ?>
@@ -94,6 +95,7 @@ page_start('Dashboard donatur', ['dash' => 'donor', 'heading' => 'Halo, ' . strt
             </div>
             <div class="side-actions">
                 <a class="btn btn-sm" href="<?= e(url('dashboard/donor/food-form.php?id=' . (int) $f['id'])) ?>">Ubah</a>
+                <?php if ($f['status'] !== 'tersedia'): ?><a class="btn btn-sm" href="<?= e(url('dashboard/donor/food-form.php?copy=' . (int) $f['id'])) ?>">Posting lagi</a><?php endif; ?>
                 <?php if (!empty($waiting[$f['id']])): ?><a class="btn btn-sm btn-primary" href="<?= e(url('dashboard/donor/requests.php')) ?>">Kelola antrean</a><?php endif; ?>
                 <?= action_button('delete', ['food_id' => $f['id']], 'Hapus', 'btn btn-sm btn-danger', 'Hapus posting “' . $f['title'] . '”? Antrean yang menunggu akan dibatalkan. Anda masih bisa membatalkannya dengan Undo.') ?>
             </div>

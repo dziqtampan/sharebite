@@ -4,6 +4,10 @@ require_once dirname(__DIR__, 2) . '/app/bootstrap.php';
 
 $user = require_role('donor');
 $id = (int) input('id', 0);
+$copyId = (int) input('copy', 0);
+if (is_post()) {
+    $copyId = (int) input('copy_from', 0);
+}
 $food = null;
 if ($id > 0) {
     $food = Food::find($id);
@@ -13,14 +17,27 @@ if ($id > 0) {
     }
 }
 $editing = $food !== null;
+$copySource = null;
+if (!$editing && $copyId > 0) {
+    $copySource = Food::find($copyId);
+    if ($copySource === null || (int) $copySource['donor_id'] !== (int) $user['id'] || $copySource['status'] === 'dihapus') {
+        flash('error', 'Posting tidak ditemukan atau bukan milik Anda.');
+        redirect('dashboard/donor/index.php');
+    }
+}
+$copying = $copySource !== null;
 
 $errors = [];
-$form = $editing ? $food : [
+$form = $editing ? $food : ($copying ? array_merge($copySource, [
+    'pickup_deadline' => date('Y-m-d H:i:s', time() + 4 * 3600),
+    'portions_total' => (int) $copySource['portions_total'],
+]) : [
     'title' => '', 'category_id' => '', 'location_id' => $user['location_id'], 'description' => '', 'portions_total' => 10,
     'pickup_deadline' => date('Y-m-d H:i:s', time() + 4 * 3600), 'food_condition' => 'dimasak_hari_ini', 'safety_note' => '',
+    'allergen_note' => '', 'halal_info' => 'belum_dicantumkan', 'halal_note' => '',
     'pickup_address' => $user['address'] ?? '', 'allow_delivery' => 1, 'donor_type' => 'warga_komunitas', 'donor_pays_delivery' => 0,
             'latitude' => '', 'longitude' => '',
-];
+]);
 
 if (is_post()) {
     csrf_check();
@@ -29,6 +46,9 @@ if (is_post()) {
     if (!$errors) {
         try {
             $photo = FoodService::savePhoto($_FILES['photo'] ?? null);
+            if ($photo === null && $copying) {
+                $photo = $copySource['photo'];
+            }
             if ($editing) {
                 FoodService::update($user, $id, $data, $photo);
                 flash('success', 'Posting diperbarui.');
@@ -45,16 +65,18 @@ if (is_post()) {
 
 $deadlineValue = date('Y-m-d\TH:i', strtotime(str_replace('T', ' ', (string) $form['pickup_deadline'])) ?: time());
 $history = $editing ? Food::history($id) : [];
+$previewPhoto = $editing ? $food['photo'] : ($copying ? $copySource['photo'] : null);
 
 page_start($editing ? 'Ubah makanan' : 'Posting makanan', [
     'dash' => 'donor',
-    'heading' => $editing ? 'Ubah posting makanan' : 'Posting makanan berlebih',
-    'lead' => 'Isi informasi selengkap mungkin agar penerima percaya dan tahu cara mengambilnya.',
+    'heading' => $editing ? 'Ubah posting makanan' : ($copying ? 'Posting makanan lagi' : 'Posting makanan berlebih'),
+    'lead' => $copying ? 'Informasi dari posting sebelumnya sudah disiapkan. Periksa jumlah, kondisi, dan batas pengambilan sebelum membagikan lagi.' : 'Isi informasi selengkap mungkin agar penerima percaya dan tahu cara mengambilnya.',
 ]);
 ?>
 <div class="cols-2">
     <form class="card form-card" method="post" enctype="multipart/form-data" action="<?= e(url('dashboard/donor/food-form.php' . ($editing ? '?id=' . $id : ''))) ?>" novalidate>
         <?= csrf_field() ?>
+        <?php if ($copying): ?><input type="hidden" name="copy_from" value="<?= (int) $copySource['id'] ?>"><?php endif; ?>
         <?php if ($errors): ?>
             <div class="alert alert-error" role="alert"><strong>Periksa kembali:</strong><ul class="error-list"><?php foreach ($errors as $err): ?><li><?= e($err) ?></li><?php endforeach; ?></ul></div>
         <?php endif; ?>
@@ -89,9 +111,17 @@ page_start($editing ? 'Ubah makanan' : 'Posting makanan', [
                 </select></div>
             <div class="field"><label for="safety_note">Catatan keamanan makanan</label><input id="safety_note" type="text" name="safety_note" value="<?= e($form['safety_note']) ?>" maxlength="255" placeholder="mis. dimasak pukul 06.00, simpan di kulkas"></div>
         </div>
+        <div class="field"><label for="allergen_note">Catatan alergen (opsional)</label><input id="allergen_note" type="text" name="allergen_note" value="<?= e($form['allergen_note'] ?? '') ?>" maxlength="255" placeholder="mis. mengandung kacang dan susu"><p class="help">Isi alergen yang diketahui. Kosong berarti belum dicantumkan, bukan bebas alergen.</p></div>
+        <div class="field-row">
+            <div class="field"><label for="halal_info">Informasi halal (opsional)</label><select id="halal_info" name="halal_info">
+                <?php foreach (['belum_dicantumkan' => 'Belum ada informasi', 'pernyataan_halal' => 'Donatur menyatakan halal', 'ada_bahan_non_halal' => 'Donatur mencantumkan bahan non-halal'] as $key => $label): ?><option value="<?= e($key) ?>"<?= ($form['halal_info'] ?? 'belum_dicantumkan') === $key ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+            </select></div>
+            <div class="field"><label for="halal_note">Catatan komposisi terkait halal (opsional)</label><input id="halal_note" type="text" name="halal_note" value="<?= e($form['halal_note'] ?? '') ?>" maxlength="255" placeholder="mis. bahan tertentu yang perlu diketahui"></div>
+        </div>
+        <p class="help dietary-disclaimer">Informasi alergen dan halal diisi oleh donatur. ShareBite tidak memverifikasi kandungan atau klaim tersebut.</p>
         <div class="field"><span class="label">Foto makanan (opsional, JPG/PNG/WebP, maks. 2 MB)</span>
             <input id="photo" type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-preview="photo-preview" aria-label="Foto makanan">
-            <div id="photo-preview" class="photo-preview"><?php if ($editing && $food['photo']): ?><img src="<?= e(upload_url($food['photo'])) ?>" alt="Foto saat ini"><?php endif; ?></div></div>
+            <div id="photo-preview" class="photo-preview"><?php if ($previewPhoto): ?><img src="<?= e(upload_url($previewPhoto)) ?>" alt="<?= $copying ? 'Foto dari posting sebelumnya' : 'Foto saat ini' ?>"><?php endif; ?></div></div>
         <label class="check" style="margin-bottom:1rem"><input type="checkbox" name="allow_delivery" value="1"<?= !empty($form['allow_delivery']) ? ' checked' : '' ?>><span><strong>Izinkan pengantaran oleh relawan</strong><span class="muted small">Penerima dapat memilih diantar relawan selain mengambil sendiri.</span></span></label>
         <label class="check" style="margin-bottom:1rem"><input type="checkbox" name="donor_pays_delivery" value="1"<?= !empty($form['donor_pays_delivery']) ? ' checked' : '' ?>><span><strong>Saya menanggung ongkir relawan</strong><span class="muted small">Rp7.000 untuk 2 km pertama, lalu Rp1.200 untuk setiap kilometer berikutnya. Jika tidak dicentang, ongkir dibayar penerima kepada relawan. Ambil sendiri tetap gratis.</span></span></label>
         <div class="form-actions"><button class="btn btn-primary" type="submit"><?= $editing ? 'Simpan perubahan' : 'Posting sekarang' ?></button><a class="btn" href="<?= e(url('dashboard/donor/index.php')) ?>">Batal</a></div>
