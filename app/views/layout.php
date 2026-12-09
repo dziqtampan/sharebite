@@ -53,12 +53,6 @@ function page_start(string $title, array $o = []): void
     $dash = $o['dash'] ?? null;
     $lab = $o['lab'] ?? null;
     $bodyClass = $dash ? 'is-dash' : ($lab ? 'is-lab' : 'is-public');
-    $dashboardLogos = [
-        'admin' => 'admin-horizontal.svg',
-        'donor' => 'donatur-horizontal.svg',
-        'receiver' => 'penerima-horizontal.svg',
-        'volunteer' => 'relawan-horizontal.svg',
-    ];
     $links = [
         'home' => ['index.php', 'Beranda'], 'explore' => ['explore.php', 'Jelajahi makanan'],
         'about' => ['about.php', 'Tentang'],
@@ -115,9 +109,9 @@ function page_start(string $title, array $o = []): void
 </header>
 <?php if ($dash && $user): ?>
 <div class="shell">
-    <aside class="side" aria-label="Menu dashboard">
-        <p class="side-brand"><img src="<?= e(asset('img/brand/' . ($dashboardLogos[$dash] ?? 'sharebite-horizontal.svg'))) ?>" alt="ShareBite <?= e(ROLE_LABELS[$dash]) ?>" width="397" height="120"></p>
-        <nav>
+    <aside class="side" aria-label="Menu dashboard <?= e(ROLE_LABELS[$dash]) ?>">
+        <p class="side-title"><?= e(ROLE_LABELS[$dash]) ?></p>
+        <nav aria-label="Navigasi <?= e(ROLE_LABELS[$dash]) ?>">
             <?php $script = (string) ($_SERVER['SCRIPT_NAME'] ?? ''); foreach (dash_menu($dash) as [$file, $label]):
                 $absolute = str_starts_with($file, '/');
                 $href = $absolute ? url(ltrim($file, '/')) : url("dashboard/$dash/$file"); ?>
@@ -165,7 +159,7 @@ function site_footer(): void
     <div class="container footer-grid">
         <div class="footer-about">
             <a class="footer-brand" href="<?= e(url('')) ?>" aria-label="<?= APP_NAME ?> — beranda">
-                <img src="<?= e(asset('img/brand/sharebite-horizontal.png')) ?>" alt="" width="1824" height="480">
+                ShareBite
             </a>
             <p><?= APP_TAGLINE ?> Platform berbagi makanan berlebih di Surabaya.</p>
         </div>
@@ -185,7 +179,6 @@ function site_footer(): void
                 <?php if ($supportWhatsApp !== ''): ?><a href="https://wa.me/<?= e($supportWhatsApp) ?>"><?= e((string) SUPPORT_WHATSAPP) ?></a>
                 <?php else: ?><span>[NOMOR ADMIN]</span><?php endif; ?>
             </p>
-            <p><strong>Jam layanan</strong> <span><?= e((string) SUPPORT_HOURS) ?></span></p>
         </section>
     </div>
     <div class="container footer-bottom"><span>© <?= date('Y') ?> ShareBite. Hak cipta dilindungi.</span></div>

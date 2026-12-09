@@ -135,7 +135,6 @@ $rememberChecked = old('remember_me') === '1';
                 <div class="field login-reveal" style="--login-step:2">
                     <div class="login-password-heading"><label for="password">Kata sandi</label><a href="<?= e(url('forgot-password.php')) ?>">Lupa kata sandi?</a></div>
                     <div class="login-password-wrap">
-                        <svg class="login-input-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"/><path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1" fill="currentColor"/></svg>
                         <input id="password" type="password" name="password" autocomplete="current-password" placeholder="Masukkan kata sandi" required>
                         <button class="password-toggle" type="button" data-password-toggle="password" aria-label="Tampilkan kata sandi" aria-pressed="false">
                             <svg class="icon-eye" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.7" stroke="currentColor" stroke-width="1.8"/></svg>
