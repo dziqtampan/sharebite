@@ -6,6 +6,22 @@ ShareBite adalah platform web berbagi makanan berlebih yang menghubungkan donatu
 
 Fokus pengguna adalah alur berbagi makanan dari posting hingga penerima mengonfirmasi. Enam struktur data terintegrasi di balik alur tersebut dan dapat dipelajari di **Data Structure Lab** melalui menu profil. Log eksekusi tetap disimpan dan hanya dipantau melalui area admin.
 
+## Latar belakang dan tujuan
+
+### Masalah yang diangkat
+
+Makanan yang masih layak konsumsi dapat terbuang ketika donatur tidak memiliki cara praktis untuk menjangkau orang yang membutuhkan. Proses berbagi juga perlu mengatur ketersediaan porsi, antrean permintaan, lokasi, dan pengantaran agar bantuan dapat ditindaklanjuti dengan jelas.
+
+### Tujuan aplikasi
+
+ShareBite bertujuan mempertemukan donatur makanan dengan penerima dan relawan dalam satu platform, membantu makanan layak konsumsi tersalurkan, serta menyediakan contoh penerapan struktur data pada alur aplikasi nyata.
+
+### Solusi yang ditawarkan
+
+Donatur dapat memublikasikan makanan dan batas waktu pengambilan. Penerima dapat mencari makanan dan mengajukan permintaan, sementara relawan dapat membantu pengantaran. Status permintaan dan pengantaran dapat dipantau sesuai peran pengguna. Struktur data seperti Queue, Stack, Tree, dan Graph mendukung antrean permintaan, Undo aktivitas, pengelompokan kategori/wilayah, dan pencarian rute.
+
+**Situs ShareBite:** [https://sharebite.alwaysdata.net/](https://sharebite.alwaysdata.net/)
+
 ---
 
 ## 1. Menjalankan dengan XAMPP
