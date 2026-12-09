@@ -2,21 +2,23 @@
 declare(strict_types=1);
 require_once __DIR__ . '/app/bootstrap.php';
 
+// Beranda tetap hanya tersedia setelah pengguna masuk.
+require_login();
+
 $stats = StatsService::platform();
 $latest = array_slice(Food::feed(), 0, 4);
 $byCategory = StatsService::sharedByCategory(5);
 
 page_start('Beranda', ['nav' => 'home']);
 ?>
-<section class="hero">
+<section class="hero home-hero-reveal">
     <div class="container hero-grid">
         <div>
-            <span class="pill">🌍 SDG 2 Tanpa Kelaparan · SDG 12 Konsumsi dan Produksi Bertanggung Jawab</span>
             <h1>Makanan berlebih,<br><span class="accent">jadi berkah bersama.</span></h1>
             <p class="lead">ShareBite menghubungkan restoran, toko roti, katering, dan warga yang memiliki makanan layak konsumsi dengan orang serta komunitas yang membutuhkan di Surabaya.</p>
             <div class="cta">
                 <a class="btn btn-primary btn-lg" href="<?= e(url('explore.php')) ?>">Cari makanan</a>
-                <a class="btn btn-lg" href="<?= e(has_role('donor') ? url('dashboard/donor/food-form.php') : (is_logged_in() ? url('profile.php') : url('register.php'))) ?>"><?= has_role('donor') ? 'Bagikan makanan' : (is_logged_in() ? 'Aktifkan peran donatur' : 'Bagikan makanan') ?></a>
+                <a class="btn btn-lg" href="<?= e(has_role('donor') ? url('dashboard/donor/food-form.php') : url('profile.php')) ?>"><?= has_role('donor') ? 'Bagikan makanan' : 'Aktifkan peran donatur' ?></a>
             </div>
         </div>
         <div class="hero-art hero-food-grid" aria-label="Contoh makanan yang dibagikan di ShareBite">
@@ -28,7 +30,7 @@ page_start('Beranda', ['nav' => 'home']);
     </div>
 </section>
 
-<div class="container">
+<div class="container home-stats-reveal">
     <?= stat_cards([
         [number_format($stats['portions_shared'], 0, ',', '.'), 'porsi tersalurkan'],
         [$stats['open_now'], 'makanan tersedia sekarang'],
@@ -43,7 +45,9 @@ page_start('Beranda', ['nav' => 'home']);
         <a class="btn btn-sm" href="<?= e(url('explore.php')) ?>">Cari semua makanan →</a>
     </div>
     <?php if ($latest): ?>
-        <div class="grid grid-4 home-food-grid"><?php foreach ($latest as $f) { echo food_card($f); } ?></div>
+        <div class="grid grid-4 home-food-grid">
+            <?php foreach ($latest as $i => $food): ?><div class="home-food-reveal" style="--food-delay:<?= min($i, 5) * 50 ?>ms"><?= food_card($food) ?></div><?php endforeach; ?>
+        </div>
     <?php else: ?>
         <p class="empty">Belum ada makanan tersedia saat ini. Jadilah donatur pertama!</p>
     <?php endif; ?>
@@ -71,7 +75,7 @@ page_start('Beranda', ['nav' => 'home']);
             <h2>Ikut berbagi kebaikan</h2>
             <p>Restoran, toko roti, katering, warga, komunitas, dan relawan bisa ikut membantu makanan layak konsumsi sampai kepada yang membutuhkan.</p>
             <div class="home-join-actions">
-                <a class="btn btn-primary" href="<?= e(has_role('donor') ? url('dashboard/donor/food-form.php') : (is_logged_in() ? url('profile.php') : url('register.php'))) ?>">Saya punya makanan</a>
+                <a class="btn btn-primary" href="<?= e(has_role('donor') ? url('dashboard/donor/food-form.php') : url('profile.php')) ?>">Saya punya makanan</a>
                 <a class="btn" href="<?= e(url('explore.php')) ?>">Saya mencari makanan</a>
             </div>
         </div>

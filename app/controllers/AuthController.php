@@ -84,7 +84,7 @@ final class AuthController
         $name = trim((string) ($in['name'] ?? ''));
         $email = mb_strtolower(trim((string) ($in['email'] ?? '')));
         $password = (string) ($in['password'] ?? '');
-        $roles = array_values(array_intersect(self::SELF_ROLES, (array) ($in['roles'] ?? [])));
+        $roles = array_values(array_unique(array_intersect(self::SELF_ROLES, (array) ($in['roles'] ?? []))));
 
         if (mb_strlen($name) < 2 || mb_strlen($name) > 100) {
             $errors[] = 'Nama harus 2–100 karakter.';
@@ -149,7 +149,7 @@ final class AuthController
         $profile = self::profileData($in, $errors);
 
         $isAdmin = in_array('admin', $user['roles'], true);
-        $roles = array_values(array_intersect(self::SELF_ROLES, (array) ($in['roles'] ?? [])));
+        $roles = array_values(array_unique(array_intersect(self::SELF_ROLES, (array) ($in['roles'] ?? []))));
         if (!$isAdmin && !$roles) {
             $errors[] = 'Akun harus memiliki minimal satu peran.';
         }
@@ -164,46 +164,6 @@ final class AuthController
             if (array_diff($roles, $current) || array_diff($current, $roles)) {
                 User::setRoles((int) $user['id'], $roles); // admin tetap terjaga oleh User::setRoles
             }
-        }
-        return [];
-    }
-
-    /** @return string[] */
-    public static function changePassword(array $user, string $current, string $new, string $confirm): array
-    {
-        $row = User::find((int) $user['id']);
-        if ($row === null) { return ['Akun tidak ditemukan.']; }
-        if (strlen($new) < 8) {
-            return ['Kata sandi baru minimal 8 karakter.'];
-        }
-        if ($new !== $confirm) {
-            return ['Konfirmasi kata sandi baru tidak cocok.'];
-        }
-        if (FirebaseAuthService::enabled()) {
-            try {
-                FirebaseAuthService::changePassword((string) $row['email'], $current, $new);
-            } catch (FirebaseAuthException $e) {
-                if (FirebaseAuthService::isCredentialError($e)) {
-                    return ['Kata sandi saat ini salah.'];
-                }
-                error_log('[ShareBite] Firebase password update failed: ' . $e->firebaseCode());
-                return ['Kata sandi belum dapat diubah. Coba lagi nanti.'];
-            }
-            User::updatePassword((int) $user['id'], self::passwordMarker());
-            PasswordReset::deleteForUser((int) $user['id']);
-            return [];
-        }
-        if (!password_verify($current, (string) $row['password_hash'])) {
-            return ['Kata sandi saat ini salah.'];
-        }
-        Database::begin();
-        try {
-            User::updatePassword((int) $user['id'], password_hash($new, PASSWORD_DEFAULT));
-            PasswordReset::deleteForUser((int) $user['id']);
-            Database::commit();
-        } catch (Throwable $e) {
-            Database::rollback();
-            throw $e;
         }
         return [];
     }

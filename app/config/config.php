@@ -59,6 +59,9 @@ if (!defined('BASE_URL')) {
 defined('APP_URL') || define('APP_URL', rtrim(getenv('SHAREBITE_APP_URL') ?: 'http://localhost' . BASE_URL, '/'));
 defined('MAIL_FROM') || define('MAIL_FROM', getenv('SHAREBITE_MAIL_FROM') ?: 'no-reply@localhost.localdomain');
 defined('FIREBASE_API_KEY') || define('FIREBASE_API_KEY', getenv('SHAREBITE_FIREBASE_API_KEY') ?: '');
+defined('SUPPORT_EMAIL') || define('SUPPORT_EMAIL', getenv('SHAREBITE_SUPPORT_EMAIL') ?: 'ahmaddamar200@gmail.com');
+defined('SUPPORT_WHATSAPP') || define('SUPPORT_WHATSAPP', getenv('SHAREBITE_SUPPORT_WHATSAPP') ?: '6285865709941');
+defined('SUPPORT_HOURS') || define('SUPPORT_HOURS', getenv('SHAREBITE_SUPPORT_HOURS') ?: '[JAM]');
 
 // Autoloader: nama file = nama kelas.
 spl_autoload_register(static function (string $class): void {
@@ -74,7 +77,11 @@ spl_autoload_register(static function (string $class): void {
 // Sesi (harus setelah autoloader agar objek struktur data di sesi bisa di-unserialize).
 if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     session_name('sharebite_session');
-    session_set_cookie_params(['path' => '/', 'httponly' => true, 'samesite' => 'Lax']);
+    // Keep server-side session data long enough for the optional 30-day cookie.
+    // Without "Ingat Saya", the browser still receives a session-only cookie.
+    ini_set('session.gc_maxlifetime', '2592000');
+    $secureCookie = !empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off';
+    session_set_cookie_params(['lifetime' => 0, 'path' => '/', 'secure' => $secureCookie, 'httponly' => true, 'samesite' => 'Lax']);
     session_start();
 }
 if (!isset($_SESSION)) {

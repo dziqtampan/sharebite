@@ -12,10 +12,58 @@ Fokus pengguna adalah alur berbagi makanan dari posting hingga penerima mengonfi
 
 1. Salin folder `ShareBite` ke `C:\xampp\htdocs\`.
 2. Buka XAMPP Control Panel, jalankan **Apache** dan **MySQL**.
-3. Buka `http://localhost/phpmyadmin`, pilih tab **Import**, pilih `database/sharebite.sql`, lalu **Go**. File ini membuat database `sharebite` beserta 14 tabel dan data contoh.
+3. Buka `http://localhost/phpmyadmin`, buat database `sharebite` dengan collation `utf8mb4_unicode_ci`, lalu pilih database tersebut. Pilih tab **Import**, pilih `database/sharebite.sql`, lalu **Go**. File ini membuat 14 tabel dan data contoh. Di hosting, buat database lewat panel hosting dan pilih database itu sebelum impor. File ini menghapus tabel yang namanya sama; impor hanya ke database baru/kosong.
 4. Buka **http://localhost/ShareBite/**.
 
 Jika database ShareBite sudah terpasang sebelumnya, buka database `sharebite` di phpMyAdmin → **SQL** dan jalankan satu kali file migrasi yang belum diterapkan di `database/migrations/`, termasuk `2026_12_password_resets.sql` untuk fitur reset kata sandi. Migrasi lain menambah kolom lokasi, ongkir, catatan alergen, dan informasi halal donatur. Informasi halal diisi oleh donatur dan tidak diverifikasi otomatis oleh ShareBite. Peta memerlukan internet. Ongkir disepakati langsung antara penerima/donatur dan relawan (tunai atau transfer); aplikasi belum memproses pembayaran otomatis.
+
+## Pengaturan kontak bantuan
+
+Footer membaca kontak dari variabel lingkungan `SHAREBITE_SUPPORT_EMAIL`, `SHAREBITE_SUPPORT_WHATSAPP` (angka internasional, tanpa tanda `+`), dan `SHAREBITE_SUPPORT_HOURS`. Nilai bawaan saat ini adalah `ahmaddamar200@gmail.com`, `6285865709941`, dan `[JAM]`. Email menjadi tautan email dan nomor WhatsApp menjadi tautan `https://wa.me/`; ganti jam layanan melalui variabel lingkungan saat jadwalnya sudah ditentukan.
+
+## Pengamanan akun admin dan demo
+
+Skema awal menyertakan akun demo untuk instalasi lokal. Sebelum membuka situs ke publik, buat akun dengan email milik Anda lewat halaman **Daftar**, lalu promosikan akun itu menjadi admin melalui phpMyAdmin → database ShareBite → tab **SQL**:
+
+```sql
+INSERT IGNORE INTO user_roles (user_id, role_id)
+SELECT u.id, r.id
+FROM users u JOIN roles r ON r.name = 'admin'
+WHERE u.email = 'email-admin-anda@example.com';
+```
+
+Pastikan akun pengganti dapat masuk dan membuka dashboard admin. Setelah itu nonaktifkan seluruh akun seed:
+
+```sql
+UPDATE users SET is_active = 0
+WHERE email LIKE '%@sharebite.test';
+```
+
+Perintah tersebut menonaktifkan seluruh akun seed, termasuk `admin@sharebite.test`. Pastikan akun admin pengganti sudah aktif dan memiliki peran `admin` sebelum menjalankannya. Untuk memeriksa hasilnya:
+
+```sql
+SELECT email, is_active
+FROM users
+WHERE email LIKE '%@sharebite.test';
+```
+
+Jika autentikasi Firebase aktif (`SHAREBITE_FIREBASE_API_KEY` terisi), ubah sandi admin melalui Firebase Authentication atau alur **Lupa kata sandi**. Dalam mode ini, nilai `password_hash` di MySQL hanyalah penanda dan mengubahnya tidak mengganti sandi Firebase.
+
+Jika memakai autentikasi MySQL lokal tanpa Firebase, buat hash baru lewat terminal XAMPP:
+
+```powershell
+php -r '$p = readline("Kata sandi baru: "); echo password_hash($p, PASSWORD_DEFAULT), PHP_EOL;'
+```
+
+Salin hash yang dihasilkan ke query berikut di phpMyAdmin. Jangan menyimpan sandi asli di database:
+
+```sql
+UPDATE users
+SET password_hash = 'TEMPEL_HASH_DARI_PHP'
+WHERE email = 'admin@sharebite.test';
+```
+
+Tabel `user_roles` pada skema ini sudah mendukung banyak peran per akun; akun lama yang diimpor dari skema ShareBite ini sudah mempunyai relasi perannya.
 
 **Autentikasi Firebase.** Firebase Authentication mengelola pendaftaran, login, perubahan sandi, dan email reset. MySQL tetap menyimpan profil serta data ShareBite; `firebase_uid` menghubungkan akun Firebase dengan baris pengguna.
 

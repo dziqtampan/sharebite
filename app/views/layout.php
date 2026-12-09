@@ -47,6 +47,9 @@ function page_start(string $title, array $o = []): void
 {
     $user = current_user();
     $nav = $o['nav'] ?? '';
+    $scriptFile = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+    if ($scriptFile === 'login.php') { $nav = 'login'; }
+    if ($scriptFile === 'register.php') { $nav = 'register'; }
     $dash = $o['dash'] ?? null;
     $lab = $o['lab'] ?? null;
     $bodyClass = $dash ? 'is-dash' : ($lab ? 'is-lab' : 'is-public');
@@ -80,7 +83,7 @@ function page_start(string $title, array $o = []): void
 <header class="site-header">
     <div class="container header-inner">
         <a class="brand" href="<?= e(url('')) ?>" aria-label="<?= APP_NAME ?> — beranda">
-            <img src="<?= e(asset('img/brand/sharebite-horizontal.svg')) ?>" alt="ShareBite" width="228" height="60">
+            <img src="<?= e(asset('img/brand/sharebite-horizontal.png')) ?>" alt="ShareBite" width="1824" height="480">
         </a>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
         <nav id="site-nav" class="site-nav" aria-label="Navigasi utama">
@@ -92,17 +95,20 @@ function page_start(string $title, array $o = []): void
                 <details class="user-menu">
                     <summary><span class="avatar" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($user['name'], 0, 1))) ?></span><?= e(strtok($user['name'], ' ')) ?></summary>
                     <div class="user-pop">
-                        <?php foreach ($user['roles'] as $r): ?>
-                            <a href="<?= e(dashboard_url($r)) ?>">Dashboard <?= e(ROLE_LABELS[$r]) ?></a>
-                        <?php endforeach; ?>
+                        <?php $activeRole = (string) ($_SESSION['active_role'] ?? ''); ?>
+                        <?php if (!empty($_SESSION['role_confirmed']) && in_array($activeRole, $user['roles'], true)): ?>
+                            <a href="<?= e(dashboard_url($activeRole)) ?>">Dashboard <?= e(ROLE_LABELS[$activeRole]) ?></a>
+                        <?php else: ?>
+                            <a href="<?= e(url('choose-role.php')) ?>">Pilih peran</a>
+                        <?php endif; ?>
                         <a href="<?= e(url('profile.php')) ?>">Profil & peran</a>
                         <a href="<?= e(url('data-structure-lab/index.php')) ?>">Buka Data Structure Lab</a>
                         <form method="post" action="<?= e(url('logout.php')) ?>"><?= csrf_field() ?><button type="submit">Keluar</button></form>
                     </div>
                 </details>
             <?php else: ?>
-                <a href="<?= e(url('login.php')) ?>">Masuk</a>
-                <a class="btn btn-primary btn-sm" href="<?= e(url('register.php')) ?>">Daftar</a>
+                <a href="<?= e(url('login.php')) ?>"<?= $nav === 'login' ? ' aria-current="page"' : '' ?>>Masuk</a>
+                <a class="btn btn-primary btn-sm" href="<?= e(url('register.php')) ?>"<?= $nav === 'register' ? ' aria-current="page"' : '' ?>>Daftar</a>
             <?php endif; ?>
         </nav>
     </div>
@@ -118,13 +124,8 @@ function page_start(string $title, array $o = []): void
                 <a href="<?= e($href) ?>"<?= str_ends_with($script, ltrim($file, '/')) ? ' aria-current="page"' : '' ?>><?= e($label) ?></a>
             <?php endforeach; ?>
         </nav>
-        <?php $others = array_values(array_diff($user['roles'], [$dash])); if ($others): ?>
-            <p class="side-title side-sub">Ganti peran</p>
-            <nav>
-                <?php foreach ($others as $r): ?>
-                    <a href="<?= e(dashboard_url($r)) ?>"><?= e(ROLE_LABELS[$r]) ?></a>
-                <?php endforeach; ?>
-            </nav>
+        <?php if (!in_array('admin', $user['roles'], true) && count($user['roles']) > 1): ?>
+            <p class="side-note">Untuk berganti peran aktif, keluar lalu masuk kembali.</p>
         <?php endif; ?>
     </aside>
     <main id="main" class="shell-main">
@@ -155,6 +156,43 @@ function page_start(string $title, array $o = []): void
 <?php
 }
 
+function site_footer(): void
+{
+    $supportEmail = (string) SUPPORT_EMAIL;
+    $supportWhatsApp = preg_replace('/\D+/', '', (string) SUPPORT_WHATSAPP) ?? '';
+    ?>
+<footer class="site-footer">
+    <div class="container footer-grid">
+        <div class="footer-about">
+            <a class="footer-brand" href="<?= e(url('')) ?>" aria-label="<?= APP_NAME ?> — beranda">
+                <img src="<?= e(asset('img/brand/sharebite-horizontal.png')) ?>" alt="" width="1824" height="480">
+            </a>
+            <p><?= APP_TAGLINE ?> Platform berbagi makanan berlebih di Surabaya.</p>
+        </div>
+        <nav class="footer-links" aria-label="Tautan footer">
+            <h2>Jelajahi</h2>
+            <a href="<?= e(url('index.php')) ?>">Beranda</a>
+            <a href="<?= e(url('explore.php')) ?>">Jelajahi makanan</a>
+            <a href="<?= e(url('about.php')) ?>">Tentang</a>
+        </nav>
+        <section class="footer-help" id="footer-help" aria-labelledby="footer-help-title">
+            <h2 id="footer-help-title">Butuh bantuan?</h2>
+            <p><strong>Email</strong>
+                <?php if (filter_var($supportEmail, FILTER_VALIDATE_EMAIL)): ?><a href="mailto:<?= e($supportEmail) ?>"><?= e($supportEmail) ?></a>
+                <?php else: ?><span><?= e($supportEmail) ?></span><?php endif; ?>
+            </p>
+            <p><strong>WhatsApp</strong>
+                <?php if ($supportWhatsApp !== ''): ?><a href="https://wa.me/<?= e($supportWhatsApp) ?>"><?= e((string) SUPPORT_WHATSAPP) ?></a>
+                <?php else: ?><span>[NOMOR ADMIN]</span><?php endif; ?>
+            </p>
+            <p><strong>Jam layanan</strong> <span><?= e((string) SUPPORT_HOURS) ?></span></p>
+        </section>
+    </div>
+    <div class="container footer-bottom"><span>© <?= date('Y') ?> ShareBite. Hak cipta dilindungi.</span></div>
+</footer>
+    <?php
+}
+
 function page_end(): void
 {
     $dashOrLab = str_contains((string) ($_SERVER['SCRIPT_NAME'] ?? ''), '/dashboard/')
@@ -164,20 +202,7 @@ function page_end(): void
 <?php if ($dashOrLab): ?>
 </div>
 <?php endif; ?>
-<footer class="site-footer">
-    <div class="container footer-inner">
-        <div>
-            <a class="footer-brand" href="<?= e(url('')) ?>" aria-label="<?= APP_NAME ?> — beranda">
-                <img src="<?= e(asset('img/brand/sharebite-horizontal.svg')) ?>" alt="" width="228" height="60">
-            </a>
-            <p class="muted"><?= APP_TAGLINE ?> Platform berbagi makanan berlebih di Surabaya.</p>
-        </div>
-        <ul class="footer-sdg" aria-label="Tujuan Pembangunan Berkelanjutan">
-            <li><strong>SDG 2</strong> Tanpa Kelaparan</li>
-            <li><strong>SDG 12</strong> Konsumsi dan Produksi yang Bertanggung Jawab</li>
-        </ul>
-    </div>
-</footer>
+<?php site_footer(); ?>
 </body>
 </html>
 <?php

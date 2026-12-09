@@ -51,16 +51,6 @@ final class FirebaseAuthService
         return mb_strtolower(trim((string) ($response['email'] ?? '')));
     }
 
-    public static function changePassword(string $email, string $currentPassword, string $newPassword): array
-    {
-        $session = self::signIn($email, $currentPassword);
-        return self::post('accounts:update', [
-            'idToken' => (string) ($session['idToken'] ?? ''),
-            'password' => $newPassword,
-            'returnSecureToken' => true,
-        ]);
-    }
-
     public static function deleteAccount(string $idToken): void
     {
         self::post('accounts:delete', ['idToken' => $idToken]);

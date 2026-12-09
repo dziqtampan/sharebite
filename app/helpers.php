@@ -149,16 +149,20 @@ function current_user(bool $refresh = false): ?array
         if ($user !== null && (int) $user['is_active'] === 1) {
             $sessionHash = $_SESSION['auth_password_hash'] ?? null;
             if (!is_string($sessionHash) || !hash_equals((string) $user['password_hash'], $sessionHash)) {
-                unset($_SESSION['user_id'], $_SESSION['active_role'], $_SESSION['auth_password_hash']);
+                unset($_SESSION['user_id'], $_SESSION['active_role'], $_SESSION['role_confirmed'], $_SESSION['post_login_next'], $_SESSION['auth_password_hash']);
                 if (session_status() === PHP_SESSION_ACTIVE) {
                     session_regenerate_id(true);
                 }
                 return null;
             }
             $user['roles'] = User::roles($id);
+            $activeRole = (string) ($_SESSION['active_role'] ?? '');
+            if (!empty($_SESSION['role_confirmed']) && !in_array($activeRole, $user['roles'], true)) {
+                unset($_SESSION['active_role'], $_SESSION['role_confirmed']);
+            }
             $cache = $user;
         } else {
-            unset($_SESSION['user_id'], $_SESSION['active_role'], $_SESSION['auth_password_hash']);
+            unset($_SESSION['user_id'], $_SESSION['active_role'], $_SESSION['role_confirmed'], $_SESSION['post_login_next'], $_SESSION['auth_password_hash']);
         }
     }
     return $cache;
@@ -180,17 +184,20 @@ function login_user(array $user): void
     session_regenerate_id(true);
     $_SESSION['user_id'] = (int) $user['id'];
     $_SESSION['auth_password_hash'] = (string) $user['password_hash'];
+    unset($_SESSION['active_role'], $_SESSION['role_confirmed'], $_SESSION['post_login_next']);
     $roles = User::roles((int) $user['id']);
-    foreach (['admin', 'donor', 'receiver', 'volunteer'] as $r) {
-        if (in_array($r, $roles, true)) {
-            $_SESSION['active_role'] = $r;
-            break;
-        }
+    if (in_array('admin', $roles, true)) {
+        $_SESSION['active_role'] = 'admin';
+        $_SESSION['role_confirmed'] = true;
+    } elseif (count($roles) === 1) {
+        $_SESSION['active_role'] = $roles[0];
+        $_SESSION['role_confirmed'] = true;
     }
 }
 
 function logout_user(): void
 {
+    RememberMeService::clearCookie();
     $_SESSION = [];
     if (session_status() === PHP_SESSION_ACTIVE) {
         session_destroy();
@@ -213,13 +220,47 @@ function require_role(string $role): array
     if (!in_array($role, $user['roles'], true)) {
         if ($role === 'admin') {
             flash('error', 'Halaman ini khusus admin.');
-            redirect('');
+            redirect('dashboard/index.php');
         }
         flash('warning', 'Aktifkan peran ' . ROLE_LABELS[$role] . ' pada akun Anda untuk membuka halaman tersebut.');
         redirect('profile.php');
     }
-    $_SESSION['active_role'] = $role;
+
+    $user = require_active_role();
+    $activeRole = (string) ($_SESSION['active_role'] ?? '');
+    if ($activeRole !== $role) {
+        flash('warning', 'Untuk berganti peran aktif, keluar lalu masuk kembali dan pilih peran yang diinginkan.');
+        redirect(dashboard_url($activeRole));
+    }
     return $user;
+}
+
+/** Pastikan pengguna sudah memiliki satu peran aktif yang dipilih untuk sesi ini. */
+function require_active_role(): array
+{
+    $user = require_login();
+    $roles = $user['roles'];
+
+    if (in_array('admin', $roles, true)) {
+        $_SESSION['active_role'] = 'admin';
+        $_SESSION['role_confirmed'] = true;
+        return $user;
+    }
+
+    $activeRole = (string) ($_SESSION['active_role'] ?? '');
+    if (!empty($_SESSION['role_confirmed']) && in_array($activeRole, $roles, true)) {
+        return $user;
+    }
+
+    unset($_SESSION['active_role'], $_SESSION['role_confirmed']);
+    if (count($roles) === 1) {
+        $_SESSION['active_role'] = $roles[0];
+        $_SESSION['role_confirmed'] = true;
+        return $user;
+    }
+
+    flash('warning', 'Pilih peran terlebih dahulu untuk membuka dashboard.');
+    redirect('choose-role.php');
 }
 
 function dashboard_url(string $role): string

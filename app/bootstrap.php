@@ -13,7 +13,7 @@ set_exception_handler(function (Throwable $e): void {
     }
     $isDb = $e instanceof PDOException;
     $msg = $isDb
-        ? 'Tidak dapat terhubung ke database. Pastikan MySQL (XAMPP) berjalan, file database/sharebite.sql sudah di-import, dan kredensial di app/config/config.php sudah benar.'
+        ? 'Terjadi kesalahan saat mengakses database. Pastikan skema database sudah diperbarui dengan migrasi terbaru dan periksa log server.'
         : 'Terjadi kesalahan pada server.';
     if (str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')) {
         header('Content-Type: application/json');

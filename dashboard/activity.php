@@ -2,9 +2,9 @@
 declare(strict_types=1);
 require_once dirname(__DIR__) . '/app/bootstrap.php';
 
-$user = require_login();
+$user = require_active_role();
 $uid = (int) $user['id'];
-$role = (string) ($_SESSION['active_role'] ?? $user['roles'][0]);
+$role = (string) ($_SESSION['active_role'] ?? '');
 
 if (is_post()) {
     csrf_check();

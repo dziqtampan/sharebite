@@ -3,8 +3,8 @@
 --  Skema database MySQL / MariaDB (XAMPP)  |  14 tabel
 --
 --  Cara impor:
---    phpMyAdmin  -> tab "Import" -> pilih file ini -> Go
---    atau CLI    -> mysql -u root < database/sharebite.sql
+--    phpMyAdmin  -> buat dan pilih database, lalu tab "Import" -> pilih file ini -> Go
+--    atau CLI    -> mysql -u root -p nama_database < database/sharebite.sql
 --
 --  Akun demo (password):
 --    admin@sharebite.test       admin123
@@ -19,8 +19,6 @@
 --    multi@sharebite.test       password123   (Rizky: donatur + penerima + relawan)
 -- =====================================================================
 
-CREATE DATABASE IF NOT EXISTS sharebite CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE sharebite;
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
